@@ -718,18 +718,38 @@ test('Markdown: a line that only looks like a fence, and a tab before trailing s
 });
 
 // E-52.
-test('a PTVB1 voices file\'s record names are read by walking its records (E-52)', () => {
-  const ptvbNames = readerFn('function ptvbNames(buf){', 'ptvbNames');
-  const enc = new TextEncoder(), parts = [enc.encode('PTVB1'), new Uint8Array(new Uint32Array([2]).buffer)];
-  const u16 = n => new Uint8Array(new Uint16Array([n]).buffer), u32 = n => new Uint8Array(new Uint32Array([n]).buffer);
-  for (const [name, tensors] of [['site:a', 2], ['site:b', 0]]) {
-    parts.push(u16(enc.encode(name).length), enc.encode(name), u16(tensors));
-    for (let t = 0; t < tensors; t++) parts.push(u16(1), enc.encode('k'), new Uint8Array([0, 2]), u32(2), u32(3), u32(24), new Uint8Array(24));
-  }
-  const buf = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; for (const p of parts) { buf.set(p, at); at += p.length; }
-  assert.deepEqual(ptvbNames(buf.buffer), ['site:a', 'site:b']);
-  assert.throws(() => ptvbNames(buf.buffer.slice(0, buf.length - 10)), /cut short/);
-  assert.throws(() => ptvbNames(new TextEncoder().encode('NOPE!xxxx').buffer), /not a PTVB1/);
+test('a PTVB1 voices file is walked and checked as the engine reads it; only the listed site voices are merged, none in place of a built-in one (E-52; round 51 review, M-259, M-260, L-505, L-507, L-508, T-75)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  const a = src.indexOf('const PTVB_MAX'), b = src.indexOf('\n', src.indexOf('function bytesHash'));
+  const { ptvbRecords, ptvbNames, ptvbMerge, bytesHash } = new Function(src.slice(a, b) + '; return { ptvbRecords, ptvbNames, ptvbMerge, bytesHash };')();
+  const enc = new TextEncoder(), u16 = n => new Uint8Array(new Uint16Array([n]).buffer), u32 = n => new Uint8Array(new Uint32Array([n]).buffer);
+  const file = (voices, count = voices.length) => {
+    const parts = [enc.encode('PTVB1'), u32(count)];
+    for (const [name, tensors] of voices) {
+      parts.push(u16(enc.encode(name).length), enc.encode(name), u16(tensors.length));
+      for (const [dtype, shape, len] of tensors) parts.push(u16(1), enc.encode('k'), new Uint8Array([dtype, shape.length]), ...shape.map(u32), u32(len), new Uint8Array(len));
+    }
+    const buf = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { buf.set(p, at); at += p.length; }
+    return buf.buffer;
+  };
+  const ok = [[0, [2, 3], 24], [1, [1], 8]];
+  const own = file([['alba', ok], ['jean', ok]]);
+  assert.deepEqual(ptvbNames(own), ['alba', 'jean']);
+  assert.throws(() => ptvbNames(own.slice(0, own.byteLength - 10)), /cut short/);
+  assert.throws(() => ptvbNames(enc.encode('NOPE!xxxx').buffer), /not a PTVB1/);
+  assert.throws(() => ptvbRecords(file([['x', [[3, [1], 4]]]])), /unknown type 3/);
+  assert.throws(() => ptvbRecords(file([['x', [[0, [2], 7]]]])), /length isn't its shape/);
+  assert.throws(() => ptvbRecords(file([], 5000)), /more than 1000/);
+  // The merge: listed site voices only, once each, none named like a built-in one; the result is read as the engine reads it.
+  const site = file([['site:anna', ok], ['alba', ok], ['site:other', ok], ['site:anna', ok]]);
+  const merged = ptvbMerge(own, site, new Map([['site:anna', 'Anna'], ['alba', 'Fake']]));
+  assert.deepEqual(merged.names, ['site:anna']);
+  const all = new Uint8Array(merged.parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of merged.parts) { all.set(p, at); at += p.length; }
+  assert.deepEqual(ptvbNames(all.buffer), ['alba', 'jean', 'site:anna']);
+  assert.deepEqual(ptvbMerge(own, site, new Map([['site:none', 'x']])).names, []);
+  // A re-saved file of the same size has another version.
+  const x = new Uint8Array(64), y = new Uint8Array(64); y[10] = 1;
+  assert.notEqual(bytesHash(x.buffer), bytesHash(y.buffer));
 });
 
 // Round 50.
@@ -747,8 +767,15 @@ test('Markdown: HTML blocks in a row are counted together; a large one is shown 
   const run = workerRun();
   const brs = n => 'a<br>'.repeat(n);
   for (const [md, plain] of [
-    [Array.from({ length: 10 }, () => `<div>${brs(1999)}</div>`).join('\n\n') + '\n', true],
+    // (Round 51: wrapped blocks are laid out apart, 2.2 s for ten: each counted on its own, M-257; bare ones together.)
+    [Array.from({ length: 10 }, () => `<div>${brs(1999)}</div>`).join('\n\n') + '\n', false],
+    [Array.from({ length: 10 }, () => `<br>\n${'a<br>\n'.repeat(1998)}`).join('\n\n') + '\n', true],
+    [Array.from({ length: 10 }, () => `<br>\n${'a<br>\n'.repeat(1998)}`).join('\n[a]: /x\n\n') + '\n', true],   // (H-120)
+    [`<div title="<!--">${brs(10000)}<span title="-->">x</span></div>\n`, true],   // (H-119)
+    ['<!-- ' + '<b>x</b>'.repeat(30000) + ' -->\n', false],
     [Array.from({ length: 4 }, () => `<math>${'<mi>x</mi>'.repeat(24000)}</math>`).join('\n\n') + '\n', true],
+    [Array.from({ length: 4 }, () => `<math>${'<mi>x</mi>'.repeat(24000)}</math>`).join('\n\nx\n\n') + '\n', true],   // (H-121)
+    [Array.from({ length: 350 }, (_, i) => `<p class="stanza">${'line<br>\n'.repeat(9)}line ${i}</p>`).join('\n\n') + '\n', false],   // (M-257)
     [Array.from({ length: 3 }, () => `<div>${brs(500)}</div>`).join('\n\n') + '\n', false],
     [`<div>${brs(1000)}</div>\n\nA paragraph between.\n\n<div>${brs(1000)}</div>\n`, false],
   ]) assert.equal(run(md).plainBlocks, plain, md.slice(0, 30));
@@ -832,5 +859,42 @@ test('statistics: "Read so far" follows the page and says "all read" at the end;
   await page.keyboard.press('i');
   await page.waitForFunction(() => /^[\d,]+$/.test(document.querySelector('#statsWords')?.textContent || ''), null, { timeout: 15000 });
   assert.equal(await page.textContent('#statsWords'), '5');
+  await page.close();
+});
+
+// Round 51.
+test('a media query turning effects on inside the page, chained small blurs, and the same scaled up are capped; a long boxed section keeps its shadow; a quoted backslash keeps the skip (round 51 review, H-117, H-118, M-258, L-504)', async () => {
+  for (const k of ['fc', 'cheap', 'cheapscale', 'tall', 'quote']) {
+    const page = await h.newPage({ viewport: { width: 1000, height: 700 } });
+    await h.openReader(page, `${h.READER}?book=books/fx51-${k}.html`);
+    assert.ok(await h.waitFor(async () => /After the effects|Paragraph 0/.test(await frameText(page)), 20000), `${k}: opened`);
+    if (k === 'fc') { await page.emulateMedia({ forcedColors: 'active' }); }
+    const ms = await paintMs(page);
+    assert.ok(ms < 5000, `${k}: painted in ${ms} ms`);
+    if (k === 'tall') assert.equal(await h.inFrame(page, doc => doc.querySelectorAll('[data-spine-fx-off]').length), 0, 'the shadow kept');
+    if (k === 'quote') assert.equal(await h.inFrame(page, doc => doc.__fxNone), true, 'skipped as a page with no effects');
+    await page.close();
+  }
+});
+
+test('statistics: counted from search\'s text the same; comics show only their sizes; the result region is polite (round 51 review, T-75)', async () => {
+  let page = await h.newPage();
+  await h.openReader(page, `${h.READER}?book=books/stats-words.txt`);
+  assert.ok(await h.waitFor(async () => /alpha beta/.test(await frameText(page)), 10000));
+  await page.fill('#searchBox', 'gamma');
+  assert.ok(await h.waitFor(async () => /\d/.test(await page.textContent('#searchStatus')) && !/Gathering/.test(await page.textContent('#searchStatus')), 15000), 'searched');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('i');
+  await page.waitForFunction(() => /^[\d,]+$/.test(document.querySelector('#statsWords')?.textContent || ''), null, { timeout: 15000 });
+  assert.equal(await page.textContent('#statsWords'), '2,001');
+  assert.equal(await page.getAttribute('#statsList', 'aria-live'), 'polite');
+  await page.close();
+  page = await h.newPage();
+  await h.openReader(page, `${h.READER}?book=books/comic.cbz`);
+  await h.waitForBook(page);
+  await page.keyboard.press('i');
+  assert.ok(await h.waitFor(() => page.evaluate(() => document.querySelectorAll('#statsList dt').length > 0), 10000));
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#statsList dt')].map(d => d.textContent).filter(t => !/size|Unpacked/.test(t))), []);
   await page.close();
 });

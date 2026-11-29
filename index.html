@@ -546,7 +546,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
         <h2 class="label" id="infoHead">Information</h2>
         <dl class="pkg" id="infoList"></dl>
         <h3 class="label stats-head" id="statsHead">Statistics</h3>
-        <dl class="pkg" id="statsList" aria-labelledby="statsHead"></dl>
+        <dl class="pkg" id="statsList" aria-labelledby="statsHead" aria-live="polite"></dl>
       </section>
     </aside>
 
@@ -741,7 +741,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
   <form id="setForm" method="dialog">
     <h2 id="setTitle">Settings</h2>
     <!-- (Written by tools/stamp-version.py: the date and time it was stamped, in UTC.) -->
-    <p class="set-version">Version <span id="setVer">20261128.0253</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
+    <p class="set-version">Version <span id="setVer">20261129.0116</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
     <div class="set-body">
       <fieldset class="set-group"><legend>Theme</legend>
         <div class="set-themes">
@@ -2066,32 +2066,60 @@ onmessage = e => {
     // their punctuation or full-width forms too: L-495.)
     const CJK = '[\\\\p{scx=Han}\\\\p{scx=Hira}\\\\p{scx=Kana}\\\\u3000-\\\\u303f\\\\uff00-\\\\uffef]';
     const cjkJoin = new RegExp('(' + CJK + ')\\\\s*\\\\n\\\\s*(?=' + CJK + ')', 'gu');
-    const plain = t => ({ type: 'html', block: true, pre: false, raw: t.raw,
-      text: '<p class="spine-md-plain"><em>${MD_PLAIN_NOTE}</em></p>\\n' + chunks((t.type === 'html' ? htmlText(t.text || t.raw) : t.raw).replace(cjkJoin, '$1').replace(/\\s*\\n\\s*/g, ' ').trim()).map(c => '<p>' + breakWords(c) + '</p>').join('\\n') + '\\n' });
-    // (HTML blocks in a row counted together: the browser lays them out as one, so ten of 1,999 breaks each froze it as one
-    // of 19,990 would (round 50 review, H-115), and elements likewise (H-116). Blank lines between them don't part them.)
-    // (Paragraphs of a thousand inline elements or more join a run too: MathML is lexed as paragraphs, four of 24,000
-    // elements took 25 s.)
-    const inlineTags = list => { let br = 0, tags = 0; const walk = l => { for (const t of l || []) { if (t.type === 'html') { if (isBreak(t)) br++; else if (/^<[a-z]/i.test(t.text || '')) tags++; } else if (t.type === 'br') br++; walk(t.tokens); } }; walk(list); return [br, tags]; };
-    const runCost = t => {
-      if (t.type === 'space') return [0, 0];
-      // (Comments as the browser ends them, <!--> and <!---> too, draw nothing: a commented-out block isn't counted.)
-      if (t.type === 'html') { const text = (t.text || '').replace(/<!--(?:-?>|[^]*?(?:--!?>|$))/g, ''); return [(text.match(/<\\/?w?br\\b/gi) || []).length, (text.match(/<[a-z]/gi) || []).length]; }
-      if (t.type === 'paragraph') { const c = inlineTags(t.tokens); return c[1] >= 1000 ? c : null; }
-      return null;
+    const plain = (t, note = true) => ({ type: 'html', block: true, pre: false, raw: t.raw,
+      text: (note ? '<p class="spine-md-plain"><em>${MD_PLAIN_NOTE}</em></p>\\n' : '') + chunks((t.type === 'html' ? htmlText(t.text || t.raw) : t.raw).replace(cjkJoin, '$1').replace(/\\s*\\n\\s*/g, ' ').trim()).map(c => '<p>' + breakWords(c) + '</p>').join('\\n') + '\\n' });
+    // (Bare HTML blocks in a row counted together, as the browser lays their inline content out as one: ten of 1,999
+    // breaks each froze it as one of 19,990 would (round 50 review, H-115). Blank lines, link and note definitions, which
+    // draw nothing there, don't part them (round 51, H-120). A block that is one block element, opened first and closed
+    // last, is laid out on its own and counted so: a poem of 350 stanzas in <p>s keeps its formatting (M-257). Attribute
+    // values are read as the browser reads them; a comment, CDATA or raw text (textarea, style and the like), which could
+    // hide its closing tag, counts it as bare. Only a block that is a comment alone is free: "<!--" in an attribute isn't
+    // one (H-119).)
+    const BLOCK_TAGS = /^(?:address|article|aside|blockquote|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hgroup|li|main|nav|ol|p|pre|section|table|ul)$/i;
+    const closedBlock = text => {
+      const t = text.trim(), m = /^<([a-z][a-z0-9]*)[\\s>\\/]/i.exec(t);
+      if (!m || !BLOCK_TAGS.test(m[1]) || /<!--|<!\\[CDATA\\[|<(?:textarea|script|style|title|xmp|plaintext|noscript|iframe|noembed|noframes|template)\\b/i.test(t)) return false;
+      const tags = t.replace(/<([a-z][a-z0-9-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/gi, '<$1>'), tag = m[1].toLowerCase();
+      const opens = (tags.match(new RegExp('<' + tag + '>', 'gi')) || []).length, closes = (tags.match(new RegExp('</' + tag + '\\\\s*>', 'gi')) || []).length;
+      return opens > 0 && opens === closes && new RegExp('</' + tag + '\\\\s*>$', 'i').test(tags);
     };
+    const commentOnly = text => {
+      const t = text.trim();
+      if (!t.startsWith('<!--')) return false;
+      let end;
+      if (t.startsWith('<!-->')) end = 5; else if (t.startsWith('<!--->')) end = 6;
+      else { const m = /--!?>/.exec(t.slice(4)); if (!m) return true; end = 4 + m.index + m[0].length; }
+      return !t.slice(end).trim();
+    };
+    const blockCost = text => commentOnly(text) ? [0, 0] : [(text.match(/<\\/?w?br\\b/gi) || []).length, (text.match(/<[a-z]/gi) || []).length];
+    const over = ([br, tags]) => br > ${MD_BLOCK_BREAKS} * 4 || tags > ${MD_BLOCK_PIECES} + 5000;
+    const quiet = t => t.type === 'space' || t.type === 'def' || t.type === 'footnoteDef';
     const htmlRuns = list => {
       for (let i = 0; i < (list || []).length;) {
-        const first = list[i].type === 'space' ? null : runCost(list[i]);
-        if (!first) { i++; continue; }
+        const t = list[i];
+        if (t.type !== 'html') { i++; continue; }
+        if (closedBlock(t.text || '')) { if (over(blockCost(t.text || ''))) { list[i] = plain(t); plainBlocks = true; } i++; continue; }
         let j = i, br = 0, tags = 0;
-        for (let c; j < list.length && (c = runCost(list[j])); j++) { br += c[0]; tags += c[1]; }
-        // (A run is allowed half as much again as a block, in breaks, and twice in elements: a page of a large table, a
-        // <div> of paragraphs and an SVG of 20,000 shapes is a book's.)
-        if (j - i > 1 && (br > ${MD_BLOCK_BREAKS} * 6 || tags > (${MD_BLOCK_PIECES} + 5000) * 2)) { for (let k = i; k < j; k++) if (list[k].type !== 'space') list[k] = plain(list[k]); plainBlocks = true; }
-        else for (let k = i; k < j; k++) { const t = list[k]; if (t.type === 'html') { const [b1, t1] = runCost(t); if (b1 > ${MD_BLOCK_BREAKS} * 4 || t1 > ${MD_BLOCK_PIECES} + 5000) { list[k] = plain(t); plainBlocks = true; } } }
+        for (; j < list.length && (quiet(list[j]) || (list[j].type === 'html' && !closedBlock(list[j].text || ''))); j++) if (list[j].type === 'html') { const c = blockCost(list[j].text || ''); br += c[0]; tags += c[1]; }
+        if (over([br, tags])) { let first = true; for (let k = i; k < j; k++) if (list[k].type === 'html') { list[k] = plain(list[k], first); first = false; } plainBlocks = true; }   // (one note for the run: M-257)
         i = j;
       }
+    };
+    // (MathML counted over the whole document: laid out at a cost of its own, four paragraphs of 24,000 elements, with
+    // others between, took 21.5 s (round 51 review, H-121). Past the limit, the blocks holding the most are shown as text.)
+    const MATHML = /<(?:math|mi|mo|mn|ms|mtext|mrow|mfrac|msqrt|mroot|msub|msup|msubsup|munder|mover|munderover|mmultiscripts|mtable|mtr|mtd|mspace|mpadded|mphantom|mstyle|merror|menclose|semantics|annotation(?:-xml)?)[\\s>\\/]/gi;
+    const mathIn = t => {
+      if (!t) return 0;
+      let n = t.type === 'html' ? ((t.text || '').match(MATHML) || []).length : 0;
+      for (const x of [...(t.tokens || []), ...(t.items || [])]) n += mathIn(x);
+      for (const c of [...(t.header || []), ...(t.rows || []).flat()]) for (const x of c?.tokens || []) n += mathIn(x);
+      return n;
+    };
+    const mathCap = list => {
+      const counts = list.map(mathIn);
+      let total = counts.reduce((a, b) => a + b, 0);
+      if (total <= ${MD_BLOCK_PIECES} + 5000) return;
+      for (const i of counts.map((n, i) => i).sort((a, b) => counts[b] - counts[a])) { if (total <= ${MD_BLOCK_PIECES} + 5000 || !counts[i]) break; list[i] = plain(list[i]); total -= counts[i]; plainBlocks = true; }
     };
     const fix = list => { htmlRuns(list); (list || []).forEach((t, i) => {
       if (/^(paragraph|heading|text)$/.test(t.type)) { if (tooMany(t.tokens)) { list[i] = plain(t); plainBlocks = true; } return; }
@@ -2105,6 +2133,7 @@ onmessage = e => {
       for (const c of [...(t.header || []), ...(t.rows || []).flat()]) if (c && tooMany(c.tokens)) { c.tokens = [{ type: 'text', raw: c.text, text: c.text, escaped: false }]; plainBlocks = true; }
     }); };
     fix(tokens);
+    mathCap(tokens);
     postMessage({ ok: true, tokens, plainBlocks });
   } catch (err) { postMessage({ ok: false }); }
 };`], { type: 'text/javascript' }));
@@ -3360,11 +3389,12 @@ function svgPictureEffects(doc, where){
 // pixels, is cheap: everyday art's soft edges: M-255.)
 function fxFilterPasses(t, px = 1){
   const most = v => Math.max(0, ...String(v || '0').split(/[\s,]+/).map(parseFloat).filter(Number.isFinite));
-  let n = 0;
+  let n = 0, small = 0;
   for (const c of t.children) {
     if (!c.localName.startsWith('fe')) continue;
     const blur = /^fe(GaussianBlur|DropShadow)$/.test(c.localName) ? most(c.getAttribute('stdDeviation')) * px : 0;
-    n += blur && blur < 8 ? 0.25 : 1;
+    // (Only the first small blur is cheap: 79 in a row took 23 s: round 51 review, H-118.)
+    n += blur && blur < 8 && !small++ ? 0.25 : 1;
     if (c.localName === 'feMorphology') n += Math.min(1000, most(c.getAttribute('radius')) * px / 4);
     if (blur >= 8) n += Math.min(1000, blur / 5);
   }
@@ -3390,22 +3420,23 @@ const fxInner = (v, at) => { let d = 0; for (let i = at; i < v.length; i++) { if
 const fxPx = v => [...v.replace(/[a-z-]+\([^()]*(?:\([^()]*\)[^()]*)*\)/gi, ' ').matchAll(/(-?[\d.]+)px/g)].map(m => parseFloat(m[1]));
 // (fxCssSpread: how far it spreads what it draws, each blur three times its radius, which a box of 1 px blurred 20
 // times spreads to thousands: round 49.)
-function fxCssSpread(v){
+function fxCssSpread(v, k = 1){
   if (!v || v === 'none') return 0;
   let n = 0;
   for (const m of v.matchAll(/(blur|drop-shadow)\(/gi)) { const inner = fxInner(v, m.index + m[1].length); if (/^blur$/i.test(m[1])) n += 3 * (parseFloat(inner) || 0); else { const px = fxPx(inner); n += 3 * (px[2] || 0) + Math.max(Math.abs(px[0] || 0), Math.abs(px[1] || 0)); } }
-  return Math.min(n, 1e5);
+  return Math.min(n * k, 1e5);
 }
-function fxCssPasses(v){
+// (k: the element's scale on screen, which a CSS transform sets: its radii are drawn that much larger: round 51, H-118.)
+function fxCssPasses(v, k = 1){
   if (!v || v === 'none') return 0;
-  let n = 0;
+  let n = 0, small = 0;
   for (const m of v.matchAll(/([a-z-]+)\(/gi)) {
     const name = m[1];
     if (FX_NOT.test(name)) continue;
     const inner = fxInner(v, m.index + name.length);
     if (FX_CHEAP.test(name)) n += 0.25;
-    else if (/^blur$/i.test(name)) { const b = parseFloat(inner) || 0; n += b < 8 ? 0.25 : 1 + Math.min(1000, b / 5); }   // (a soft edge is cheap: round 50, M-255)
-    else if (/^drop-shadow$/i.test(name)) n += 1 + Math.min(1000, (fxPx(inner)[2] || 0) / 5);
+    else if (/^blur$/i.test(name)) { const b = (parseFloat(inner) || 0) * k; n += b < 8 && !small++ ? 0.25 : 1 + Math.min(1000, b / 5); }   // (one soft edge is cheap: round 50, M-255; only one: round 51, H-118)
+    else if (/^drop-shadow$/i.test(name)) n += 1 + Math.min(1000, (fxPx(inner)[2] || 0) * k / 5);
     else n += 1;
   }
   return n;
@@ -3440,7 +3471,9 @@ function pageEffectCap(doc, where){
     const html = heavy.size ? doc.documentElement.innerHTML : '';
     // (A backslash: a property's name may be written with escapes (f\\69lter), which the browser reads and this test
     // wouldn't: never skipped then: round 50 review, H-111.)
-    return !/filter|mask|clip-path|marker|shadow|backdrop|reflect|\\/i.test(css) && ![...FX_DRAWERS, 'filter'].some(n => doc.getElementsByTagNameNS(SVG_NS_, n).length)
+    // (A backslash outside quoted strings only: content:"\\201C" is everywhere: round 51 review, L-504.)
+    const bare = css.replace(/"(?:[^"\\\n]|\\[^])*"|'(?:[^'\\\n]|\\[^])*'/g, '""');
+    return !/filter|mask|clip-path|marker|shadow|backdrop|reflect/i.test(css) && !/\\/.test(bare) && ![...FX_DRAWERS, 'filter'].some(n => doc.getElementsByTagNameNS(SVG_NS_, n).length)
       && !doc.querySelector('[filter], [mask], [clip-path], [marker], [marker-start], [marker-mid], [marker-end]') && ![...heavy.keys()].some(u => html.includes(u));
   })())) return;
   const all = [doc.documentElement, ...doc.documentElement.getElementsByTagName('*')];
@@ -3491,7 +3524,9 @@ function pageEffectCap(doc, where){
   const bucketsOf = (el, grow = 0) => {
     const q = el.getBoundingClientRect(), side = scroll ? win.innerHeight : win.innerWidth, at = scroll ? win.scrollY : win.scrollX;
     const lo = Math.floor(((scroll ? q.top : q.left) - grow + at) / side), hi = Math.floor(((scroll ? q.bottom : q.right) + grow + at) / side);
-    return hi - lo > 50 ? null : Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+    // (A box over many screens, a long boxed section's shadow, charged on each, as each draws its part; never set off
+    // for its length: round 51 review, M-258.)
+    return Array.from({ length: Math.min(hi - lo + 1, 5000) }, (_, i) => lo + i);
   };
   // Each element's own cost: { draw, pix, passes (for the <use>s of it), other (another file's effect) }.
   const costs = new Map();
@@ -3502,13 +3537,15 @@ function pageEffectCap(doc, where){
     let draw = 0, pix = 0, passes = 0, other = false;
     let region = 0, grow = 0;
     const svgPasses = v => { let n = 0; for (const u of urls(v)) { const t = local(u); if (t === null) other = true; else if (t?.localName === 'filter') { const k = fxUnitScale(t, el); n += fxFilterPasses(t, k); grow = Math.max(grow, fxFilterReach(t) * k); region = Math.max(region, filterRegion(t, el)); } else if (t) n++; } return n; };
-    const svgF = svgPasses(cs.filter), f = fxCssPasses(cs.filter) + svgF + fxCssPasses(cs.backdropFilter) + fxCssPasses(cs.webkitBackdropFilter);
+    // (Its scale on screen: its drawn box over its own size, for an HTML element a transform enlarges: H-118.)
+    const kx = (() => { if (!(cs.filter !== 'none' || cs.backdropFilter !== 'none' || cs.webkitBackdropFilter !== 'none') || !el.offsetWidth) return 1; const q = el.getBoundingClientRect(); return Math.max(1, q.width / el.offsetWidth, q.height / (el.offsetHeight || 1)); })();
+    const svgF = svgPasses(cs.filter), f = fxCssPasses(cs.filter, kx) + svgF + fxCssPasses(cs.backdropFilter, kx) + fxCssPasses(cs.webkitBackdropFilter, kx);
     const [bs, reach] = fxShadowPasses(cs.boxShadow), [ts, treach] = fxShadowPasses(cs.textShadow);
     // (An SVG filter draws within its region, which it sets: by default a tenth more than the element on each side.)
-    if (f) { passes += f; pix += f * Math.max(svgF ? region : 0, areaOf(el, fxCssSpread(cs.filter))); }
+    if (f) { passes += f; pix += f * Math.max(svgF ? region : 0, areaOf(el, fxCssSpread(cs.filter, kx))); }
     if (bs > 1 || reach > 8) pix += bs * areaOf(el, reach);
     if (ts > 1 || treach > 8) pix += ts * areaOf(el, treach);
-    if (pix) grow = Math.max(grow, fxCssSpread(cs.filter), fxCssSpread(cs.backdropFilter), reach, treach);
+    if (pix) grow = Math.max(grow, fxCssSpread(cs.filter, kx), fxCssSpread(cs.backdropFilter, kx), reach, treach);
     for (const v of [cs.maskImage, cs.webkitMaskImage, cs.webkitMaskBoxImageSource, cs.clipPath, cs.shapeOutside]) {
       if (!v || v === 'none') continue;
       for (const u of urls(v)) { const t = local(u); if (t === null) other = true; else if (t) draw += size(t); else { const p = picture(u); if (p) { draw += p.draws; pix += p.passes * areaOf(el); } } }
@@ -4690,7 +4727,13 @@ function fxWatch(f, doc){
   if (!win) return;
   if (doc.__fxWatched) return;
   doc.__fxWatched = true;
-  const again = () => fxCheckSoon(f, doc);
+  // (At once, in the frame's own listener: put off to an animation frame, the frame was drawn first, a media query's
+  // change painted unchecked: round 51 review, H-117. Once for a resize and its media queries together: L-493.)
+  const again = () => {
+    if (f.contentDocument !== doc || doc.__fxNow) return;
+    doc.__fxNow = true; setTimeout(() => { doc.__fxNow = false; });
+    fxCheck(doc);
+  };
   win.addEventListener('resize', again);
   // (And every condition the page's own styles and pictures name: round 50 review, M-254.)
   const qs = new Set(['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(prefers-contrast: less)', '(orientation: portrait)', '(prefers-reduced-motion: reduce)', '(forced-colors: active)', 'print']);
@@ -5895,7 +5938,9 @@ function toggleInfo(){
 // how many printed pages it would fill, and how much is left from here.
 const READ_WPM = 238, PRINT_WORDS = 275;
 function formatBytes(n){ return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`; }
-function formatMinutes(min){ if (min < 0.5) return 'under 1 min'; min = Math.max(1, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${m} min` : `${m} min`; }
+// (aboutMinutes: "about 8 min", or "under 1 min", not "about under 1 min": round 51 review, L-510.)
+const aboutMinutes = min => min < 0.5 ? 'under 1 min' : `about ${formatMinutes(min)}`;
+function formatMinutes(min){ min = Math.max(1, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${m} min` : `${m} min`; }
 // (Words as the language divides them: Chinese, Japanese and Thai have no spaces between theirs.)
 function wordCounter(lang){
   try { const seg = new Intl.Segmenter(lang, { granularity: 'word' }); return t => { let n = 0; for (const x of seg.segment(t)) if (x.isWordLike) n++; return n; }; }
@@ -5938,8 +5983,9 @@ function statsLeftText(per){
   const words = per.reduce((a, r) => a + r.words, 0);
   if (!words) return null;
   const read = per.slice(0, cur.i).reduce((a, r) => a + r.words, 0) + (per[cur.i]?.words || 0) * readFraction();
-  const left = Math.max(0, words - read), pct = Math.min(100, Math.round(read / words * 100));
-  return left < 1 || (pct >= 100 && cur.i >= per.length - 1) ? 'all read' : `${pct}%, about ${formatMinutes(left / READ_WPM)} left`;
+  // (Rounded down, so "100%" is said only when nothing is left: L-510.)
+  const left = Math.max(0, words - read), pct = Math.min(99, Math.floor(read / words * 100));
+  return left < 1 ? 'all read' : `${pct}%, ${aboutMinutes(left / READ_WPM)} left`;
 }
 function statsLeftUpdate(){
   const el = $('#statsLeft'), per = book?.statsPer;
@@ -5967,8 +6013,11 @@ async function renderStats(){
   const head = [['File size', b.size ? formatBytes(b.size) : null], ['Unpacked', unpacked && unpacked !== b.size ? formatBytes(unpacked) : null]];
   if (b.comic) { put(head); return; }   // (its pages and sections are in the details above: L-502)
   put([...head, ['Words', 'Counting…', 'statsWords']]);
-  list.setAttribute('aria-busy', 'true');   // (read when done, not at every "Counting…": L-499)
-  const per = await bookStats().finally(() => list.setAttribute('aria-busy', 'false'));
+  // (Busy while counting, so the live region is read when done, not at every "Counting…" (L-499); cleared only by the
+  // latest count: round 51 review, L-509.)
+  const run = list._statsRun = {};
+  list.setAttribute('aria-busy', 'true');
+  const per = await bookStats().finally(() => { if (list._statsRun === run) list.setAttribute('aria-busy', 'false'); });
   if (book !== b || !per) return;
   const sum = k => per.reduce((a, r) => a + r[k], 0), words = sum('words'), chars = sum('chars'), pictures = sum('pictures');
   const longest = per.reduce((m, r, i) => r.words > per[m].words ? i : m, 0);
@@ -5977,9 +6026,9 @@ async function renderStats(){
     ['Characters', chars.toLocaleString()],
     ['Pictures', pictures ? pictures.toLocaleString() : null],
     ['Sections', `${b.spine.length.toLocaleString()} (${plural(Math.round(words / Math.max(1, b.spine.length)), 'word').replace(/^\d+/, n => Number(n).toLocaleString())} on average)`],
-    ['Longest', words ? `${sectionName(longest)} (${per[longest].words.toLocaleString()} words)` : null],
+    ['Longest', words ? `${sectionName(longest)} (${plural(per[longest].words, 'word').replace(/^\d+/, n => Number(n).toLocaleString())})` : null],
     ['Printed', words ? `about ${plural(Math.max(1, Math.round(words / PRINT_WORDS)), 'page').replace(/^\d+/, n => Number(n).toLocaleString())}` : null],
-    ['Reading time', words ? `about ${formatMinutes(words / READ_WPM)}` : null],
+    ['Reading time', words ? aboutMinutes(words / READ_WPM) : null],
     ['Read so far', statsLeftText(per), 'statsLeft']]);
 }
 const tocIsOpen = () => narrow.matches ? $('#toc').classList.contains('open') : !$('#toc').classList.contains('collapsed');
@@ -6417,12 +6466,15 @@ function ttsBuild(){
 // a detached copy of a later chapter (natural voices prepare audio ahead, into the next chapter).
 // The text of a page, block by block (paragraphs, headings, list items…), with where each text node sits,
 // leaving out elements matching skip. Line breaks and images count as one space.
+// (Search and statistics leave out text its own style hides, display: none however it is written, as the browser
+// parsed it: round 50 review, L-500; round 51, L-511.)
+const styleHidden = el => el.hasAttribute('style') && el.style?.display === 'none';
 function textBlocks(doc, skip, nodes = null){
   const flow = doc?.getElementById(RID.flow) || (doc?.documentElement?.hasAttribute('data-spine-fxl') ? doc.body : null), blocks = [];
   if (!flow) return blocks;
   let b = null;
   const walker = doc.createTreeWalker(flow, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: n =>
-    n.nodeType === 1 ? (n.matches(skip) ? NodeFilter.FILTER_REJECT : n.localName === 'br' || n.localName === 'img' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)
+    n.nodeType === 1 ? (n.matches(skip) || (skip === SEARCH_SKIP && styleHidden(n)) ? NodeFilter.FILTER_REJECT : n.localName === 'br' || n.localName === 'img' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)
                      : NodeFilter.FILTER_ACCEPT });
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const blockEl = n.parentElement.closest(TTS_BLOCKS);
@@ -7371,16 +7423,19 @@ const POCKET_LANGS = {   // book language -> [model bundle, MB to download (full
 };
 const pocketEntry = () => POCKET_LANGS[bookLang().toLowerCase().split(/[-_]/)[0]];
 const pocketMB = () => pocketEntry()?.[1][FULL_PRECISION ? 0 : 1] || 431;
+const pocketBundle = b => Object.values(POCKET_LANGS).find(e => e[0] === b);   // (by the bundle loading, not the book open now: round 51, L-506)
 const pocketLang = () => { const e = pocketEntry(); return e && (!e[3] || pkSite.bundles.has(e[0])) ? e[0] : null; };
 const pk = { state: 'idle', worker: null, lang: '', voices: [], refs: new Map(), pending: new Map(), nextId: 1, queue: Promise.resolve(),
   collect: null, files: {}, progressText: '', error: '', wantPlay: false, voice: store.get('spine:pocketVoice') || '',
   siteNames: new Map(), siteVersion: '', voicesBlob: '' };
 /* The site's own Pocket voices (E-52): a Pocket voice server's studio (epub-reader-tts-server-pocket) exports each saved
    voice for the browser's model bundles and merges them, one file per bundle, at <voices>/pocket/<bundle>/voices.bin
-   (records named "site:<id>"), listing each voice's bundles in voices.json ("pocket": {"<bundle>": "<file>"}). When the
-   model loads, that file's records are added to the bundle's own voices.bin and the engine is given the result; the
-   voices are listed by their names in voices.json, after the built-in ones. Read when the read-aloud bar opens, and
-   again when the model loads. */
+   (records named "site:<id>"), listing each voice's bundles in voices.json under "pocket" (its keys are the bundles;
+   their values aren't read: the file is always that one). When the model loads, that file's records for the voices
+   voices.json lists, each checked as the engine reads it, are added to the bundle's own voices.bin and the engine is
+   given the result; a record with another name, a second of the same name or a damaged one is left out, so it can't
+   stand in for a built-in voice or break the others (round 51 review, M-259, M-260). The voices are listed by their
+   names in voices.json, after the built-in ones. Read when the read-aloud bar opens, and again when the model loads. */
 const pkSite = { probe: null, checkedAt: 0, list: [], bundles: new Set() };
 function pkSiteProbe(maxAge = 60000){
   if (pkSite.probe && Date.now() - pkSite.checkedAt < maxAge) return pkSite.probe;
@@ -7399,22 +7454,53 @@ function pkSiteProbe(maxAge = 60000){
   })();
   return pkSite.probe;
 }
-// A PTVB1 file's voice count and record names (its records walked, nothing copied).
-function ptvbNames(buf){
-  const v = new DataView(buf), dec = new TextDecoder(), names = [];
-  if (buf.byteLength < 9 || dec.decode(new Uint8Array(buf, 0, 5)) !== 'PTVB1') throw new Error('not a PTVB1 file');
+// A PTVB1 file's records: each one's name and where it lies, checked as the engine reads it (a tensor's type one of its
+// three, its length whole elements of it and its shape's size), so a file that passes here can't make it throw; at most
+// PTVB_MAX voices (round 51 review, M-259, L-507).
+const PTVB_MAX = 1000, PTVB_BYTES = 64 * 1048576;
+function ptvbRecords(buf){
+  const v = new DataView(buf), dec = new TextDecoder('utf-8', { fatal: true }), out = [];
+  if (buf.byteLength < 9 || new TextDecoder().decode(new Uint8Array(buf, 0, 5)) !== 'PTVB1') throw new Error('not a PTVB1 file');
+  const count = v.getUint32(5, true);
+  if (count > PTVB_MAX) throw new Error(`more than ${PTVB_MAX} voices`);
   let at = 9;
-  try { for (let i = v.getUint32(5, true); i > 0; i--) {
-    const nl = v.getUint16(at, true); names.push(dec.decode(new Uint8Array(buf, at + 2, nl))); at += 2 + nl;
-    let a = at + 2;
-    for (let t = v.getUint16(at, true); t > 0; t--) { a += 2 + v.getUint16(a, true); const rank = v.getUint8(a + 1); a += 2 + 4 * rank; a += 4 + v.getUint32(a, true); }
-    at = a;
-    if (at > buf.byteLength) throw new RangeError();
-  } } catch (e) { if (e instanceof RangeError) throw new Error('a PTVB1 file cut short'); throw e; }
-  return names;
+  try {
+    for (let i = 0; i < count; i++) {
+      const start = at, nl = v.getUint16(at, true);
+      if (at + 2 + nl > buf.byteLength) throw new RangeError();
+      const name = dec.decode(new Uint8Array(buf, at + 2, nl));
+      at += 2 + nl;
+      let a = at + 2;
+      for (let t = v.getUint16(at, true); t > 0; t--) {
+        a += 2 + v.getUint16(a, true);
+        const dtype = v.getUint8(a), rank = v.getUint8(a + 1);
+        a += 2;
+        let n = 1;
+        for (let d = 0; d < rank; d++, a += 4) n *= v.getUint32(a, true);
+        const len = v.getUint32(a, true), size = [4, 8, 1][dtype];
+        if (!size) throw new Error(`a tensor of unknown type ${dtype}`);
+        if (len % size || len / size !== n) throw new Error('a tensor whose length isn\'t its shape');
+        a += 4 + len;
+        if (a > buf.byteLength) throw new RangeError();
+      }
+      at = a;
+      out.push({ name, start, end: at });
+    }
+  } catch (e) { if (e instanceof RangeError) throw new Error('a PTVB1 file cut short'); if (e instanceof TypeError) throw new Error('a voice name that isn\'t UTF-8'); throw e; }
+  return out;
 }
-// The bundle's own voices.bin (from the engine's cache when it has it, as the engine keeps it there by its address)
-// with the site's records added after it: a blob address for the engine's voicesUrl. Null when the site has none.
+const ptvbNames = buf => ptvbRecords(buf).map(r => r.name);
+// (The site's records for the voices it lists, each once, none named like the bundle's own: M-260; and the merged file.)
+function ptvbMerge(own, site, listed){
+  const ownRecs = own ? ptvbRecords(own) : [], ownNames = new Set(ownRecs.map(r => r.name)), seen = new Set(), keep = [];
+  for (const r of ptvbRecords(site)) if (listed.has(r.name) && !ownNames.has(r.name) && !seen.has(r.name)) { seen.add(r.name); keep.push(r); }
+  const head = new Uint8Array(9);
+  head.set(new TextEncoder().encode('PTVB1')); new DataView(head.buffer).setUint32(5, ownRecs.length + keep.length, true);
+  return { parts: [head, own ? new Uint8Array(own, 9, (ownRecs.at(-1)?.end ?? 9) - 9) : new Uint8Array(0), ...keep.map(r => new Uint8Array(site, r.start, r.end - r.start))], names: keep.map(r => r.name) };
+}
+// (A file's own version when the server gives none: its bytes' FNV-1a hash, not its size, which a re-saved file can keep:
+// L-508.)
+function bytesHash(buf){ const b = new Uint8Array(buf); let h = 0x811c9dc5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return (h >>> 0).toString(16) + '-' + b.length; }
 async function pkSiteVoices(lang, modelBase){
   await pkSiteProbe(0);
   const mine = pkSite.list.filter(v => v.bundles.includes(lang));
@@ -7425,29 +7511,32 @@ async function pkSiteVoices(lang, modelBase){
   try {
     const r = await fetch(siteUrl, { cache: 'no-cache' });
     if (!r.ok) throw new Error(String(r.status));
+    if (+r.headers.get('content-length') > PTVB_BYTES) throw new Error('larger than 64 MB');
     version = r.headers.get('etag') || r.headers.get('last-modified') || '';
     site = await r.arrayBuffer();
-    version ||= String(site.byteLength);
+    if (site.byteLength > PTVB_BYTES) throw new Error('larger than 64 MB');
+    version ||= bytesHash(site);
   } catch (e) { console.warn(`Pocket TTS: the site's voices for ${lang} couldn't be read (${e.message})`); return null; }
-  let names;
-  try { names = ptvbNames(site); } catch (e) { console.warn(`Pocket TTS: ${siteUrl}: ${e.message}`); return null; }
+  try { ptvbRecords(site); } catch (e) { console.warn(`Pocket TTS: ${siteUrl}: ${e.message}`); return null; }
   const builtinUrl = `${modelBase}/${lang}/voices.bin`;
   let own = null;
-  if (!pocketEntry()?.[3]) {
-    const cache = await caches?.open('pocket-tts-js-v1').catch(() => null);
+  if (!pocketBundle(lang)?.[3]) {
+    // (No Cache Storage on a plain-HTTP site: round 51 review, M-261.)
+    const cache = typeof caches !== 'undefined' ? await caches.open('pocket-tts-js-v1').catch(() => null) : null;
     const hit = await cache?.match(builtinUrl).catch(() => null);
     const res = hit || await fetch(builtinUrl).catch(() => null);
     if (res?.ok) { if (!hit) cache?.put(builtinUrl, res.clone()).catch(() => {}); own = await res.arrayBuffer(); }
     if (!own) return null;   // (the engine reports the bundle's own missing voices as it would have)
     try { ptvbNames(own); } catch { return null; }   // (and its own damaged ones, likewise)
   }
-  const ownCount = own ? new DataView(own).getUint32(5, true) : 0, head = new Uint8Array(9);
-  head.set(new TextEncoder().encode('PTVB1')); new DataView(head.buffer).setUint32(5, ownCount + names.length, true);
   const named = new Map(mine.map(v => [`site:${v.id}`, v.name]));
-  for (const n of names) if (named.has(n)) pk.siteNames.set(n, named.get(n));
+  let merged;
+  try { merged = ptvbMerge(own, site, named); } catch (e) { console.warn(`Pocket TTS: ${e.message}`); return null; }
+  if (!merged.names.length) { console.warn(`Pocket TTS: ${siteUrl} holds none of the voices voices.json lists`); return null; }   // (L-505)
+  for (const n of merged.names) pk.siteNames.set(n, named.get(n));
   pk.siteVersion = version;
   if (pk.voicesBlob) URL.revokeObjectURL(pk.voicesBlob);
-  pk.voicesBlob = URL.createObjectURL(new Blob([head, own ? new Uint8Array(own, 9) : new Uint8Array(0), new Uint8Array(site, 9)]));
+  pk.voicesBlob = URL.createObjectURL(new Blob(merged.parts));
   return pk.voicesBlob;
 }
 const pkReady = () => pk.state === 'ready' && pk.lang === pocketLang();
@@ -7497,7 +7586,7 @@ async function pkLoad(){
   const q = FULL_PRECISION ? '' : '_int8';
   const [lib, ort, model] = await Promise.all([allReal(POCKET.local + 'lib/', ['worker.js', 'binary.js', 'tokenizer.js']),
     allReal(POCKET.local + 'ort/', ['ort.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']),
-    allReal(POCKET.local + `model/${lang}/`, ['bundle.json', 'tokenizer.model', ...(pocketEntry()?.[3] ? [] : ['voices.bin']),
+    allReal(POCKET.local + `model/${lang}/`, ['bundle.json', 'tokenizer.model', ...(pocketBundle(lang)?.[3] ? [] : ['voices.bin']),
       ...['text_conditioner', 'flow_lm_main', 'flow_lm_flow', 'mimi_decoder'].map(f => f + q + '.onnx')])]);
   pk.local = lib || ort || model;
   if (!ALLOW_CDN && !(lib && ort && model)) {
@@ -7518,12 +7607,12 @@ async function pkLoad(){
     pk.worker?.terminate(); pk.pending.clear(); pk.refs.clear(); pk.queue = Promise.resolve();
     pk.worker = pkWorker(lib ? POCKET.local + 'lib/' : POCKET.lib);
     const modelBase = model ? POCKET.local + 'model' : POCKET.model, voicesUrl = await pkSiteVoices(lang, modelBase);
-    if (pocketEntry()?.[3] && !voicesUrl) throw new Error(`this site's ${pocketEntry()[2]} voices couldn't be read`);
+    if (pocketBundle(lang)?.[3] && !voicesUrl) throw new Error(`this site's ${pocketBundle(lang)[2]} voices couldn't be read`);
     await pkRequest('init', { language: lang, quantized: !FULL_PRECISION, voiceCloning: false,
       modelBaseUrl: modelBase, ortBaseUrl: ort ? POCKET.local + 'ort/' : POCKET.ort,
       voicesUrl, maxThreads: 8, cache: true, cacheName: 'pocket-tts-js-v1' });
     // (The bundle's built-in voices, unless it has none (French), then the site's: E-52.)
-    pk.voices = [...(pocketEntry()?.[3] ? [] : pk.bundle?.predefinedVoices || []), ...pk.siteNames.keys()];
+    pk.voices = [...(pocketBundle(lang)?.[3] ? [] : pk.bundle?.predefinedVoices || []), ...pk.siteNames.keys()];
     pk.state = 'ready'; pk.lang = lang;
     store.set(`spine:agreed:pocket:${lang}:${FULL_PRECISION ? 'fp32' : 'int8'}`, true);   // the reader agreed to this download once
   } catch (e) {
@@ -10010,8 +10099,7 @@ window.addEventListener('beforeunload', e => { if (ab.running) { e.preventDefaul
    splits the page in the frame) and searched ignoring case, accents and curly-vs-straight quotes. A match
    is kept as (chapter, block, offset), so after the chapter renders the same block in the frame gives its
    DOM range: matches in the chapter are highlighted, the chosen one more strongly, and the page turns to it. */
-// (And text its own style hides: round 50 review, L-500.)
-const SEARCH_SKIP = 'script,style,noscript,template,annotation,[hidden],[data-spine-note],[data-ed-keep],[style*="display:none" i],[style*="display: none" i],#' + RID.end;
+const SEARCH_SKIP = 'script,style,noscript,template,annotation,[hidden],[data-spine-note],[data-ed-keep],#' + RID.end;
 let SEARCH_MAX = 500;
 const search = { q: '', hits: [], cur: -1, token: 0, timer: 0, shown: false };
 const foldMap = new Map();

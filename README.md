@@ -413,8 +413,11 @@ site as the reader.
   words (divided as the book's language divides them, so Chinese, Japanese
   and Thai count right), characters, pictures, sections and the longest one,
   printed pages (about 275 words each), reading time (238 words a minute) and
-  how much is read and left from where you are. The text is counted once per
-  book, when the panel first opens.
+  how much is read and left from where you are, kept up to date as you turn
+  pages. The text is counted when the panel first opens (from search's text
+  if a search has gathered it), and again after an edit; text the page's own
+  style hides isn't counted. "Unpacked" is shown for EPUBs and other archives
+  only, and comics show only their sizes (their pages are in the details).
 - Read aloud with the device's voices (the speaker button, or R). Reading
   starts at your text selection if there is one, otherwise at the first word
   on the current page; while the read-aloud bar is open, clicking any word

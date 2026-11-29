@@ -1203,7 +1203,7 @@ is unchanged (page turns 33 ms before and after). All **fixed** (`de0a192`; see 
 ### Round 51
 
 A review of round 50's fixes and of E-52 at `e3b6e75` (two reviewers, each finding reproduced in Chromium). Normal page
-turns are unchanged (30 to 100 ms). **Open**, in the table below:
+turns are unchanged (30 to 100 ms). All **fixed** (`COMMIT51`; see Resolved for how):
 - Effects: a media query changing inside the page paints it once before the check, now put off to the next frame: 185 s
   (H-117; round 50's L-493 coalescing). Small blurs chained (79 of 7 px) each count a quarter pass, and CSS transforms
   don't scale them: 23 s, over 200 s scaled (H-118; round 50's M-255). A box spanning more than 50 screens loses its
@@ -1228,7 +1228,7 @@ turns are unchanged (30 to 100 ms). **Open**, in the table below:
 
 ## Summary
 
-Round 34 was a full review at `a955cc8`, after E-46 to E-48. Its High and Medium items are fixed (`e50e041`, `62de5b1`; see Resolved), and rounds 35 and 36 reviewed the fixes. L-431 to L-442 are fixed too (round 37), and the tests and docs items (round 38). E-49 (Refresh) is built. Round 39, a full review after it: its findings are fixed, the last ones by your decisions. E-50 (Reverb-TTS) is built, off by default. Round 40, a full review after it, found two High items (hostile Markdown and SVG that freeze the tab), five Medium (a crashing picture, Reverb's codec and engine licences, custom voices' pace, site voices' versions), eleven Low, four tests and six docs items: all fixed but T-68. Round 41, a review of those fixes, found three High items (bypasses of H-59 and H-60), seven Medium (M-218 to M-224) and seven Low (L-463 to L-469): fixed. Round 42, a review of those, found more ways round the same defences (H-64 to H-67, M-225 to M-228, L-470 to L-474): fixed by a sturdier approach, your decision (see Round 42). Round 43, a review of that, found regressions and ways round (fixed) and five items left open; round 44 fixed H-70, H-71 and M-233, leaving H-73 and L-475; round 45, a review of those fixes, found H-75 to H-77, M-235 to M-238 and L-477: fixed. Round 46, a review of those, found H-78 to H-85, M-239, M-240, L-478 to L-480, T-70 and D-48: fixed. Round 47, a review of those, found H-86 to H-92, M-241 to M-245, L-481 to L-484 and T-71: fixed. Round 48, a review of those, found H-93 to H-99, M-246 to M-249, L-485 to L-487 and T-72: fixed by blunt limits, your decision. Round 49, a review of those, found H-100 to H-110, M-250 to M-252, L-488 to L-491, T-73 and D-49: fixed. Round 50, a review of those and of E-51, found H-111 to H-116, M-253 to M-256, L-492 to L-503, T-74 and D-50: fixed. Round 51, a review of those and of E-52, found H-117 to H-121, M-257 to M-261, L-504 to L-511, T-75 and D-51: open. Open (below): those, T-68, T-69,
+Round 34 was a full review at `a955cc8`, after E-46 to E-48. Its High and Medium items are fixed (`e50e041`, `62de5b1`; see Resolved), and rounds 35 and 36 reviewed the fixes. L-431 to L-442 are fixed too (round 37), and the tests and docs items (round 38). E-49 (Refresh) is built. Round 39, a full review after it: its findings are fixed, the last ones by your decisions. E-50 (Reverb-TTS) is built, off by default. Round 40, a full review after it, found two High items (hostile Markdown and SVG that freeze the tab), five Medium (a crashing picture, Reverb's codec and engine licences, custom voices' pace, site voices' versions), eleven Low, four tests and six docs items: all fixed but T-68. Round 41, a review of those fixes, found three High items (bypasses of H-59 and H-60), seven Medium (M-218 to M-224) and seven Low (L-463 to L-469): fixed. Round 42, a review of those, found more ways round the same defences (H-64 to H-67, M-225 to M-228, L-470 to L-474): fixed by a sturdier approach, your decision (see Round 42). Round 43, a review of that, found regressions and ways round (fixed) and five items left open; round 44 fixed H-70, H-71 and M-233, leaving H-73 and L-475; round 45, a review of those fixes, found H-75 to H-77, M-235 to M-238 and L-477: fixed. Round 46, a review of those, found H-78 to H-85, M-239, M-240, L-478 to L-480, T-70 and D-48: fixed. Round 47, a review of those, found H-86 to H-92, M-241 to M-245, L-481 to L-484 and T-71: fixed. Round 48, a review of those, found H-93 to H-99, M-246 to M-249, L-485 to L-487 and T-72: fixed by blunt limits, your decision. Round 49, a review of those, found H-100 to H-110, M-250 to M-252, L-488 to L-491, T-73 and D-49: fixed. Round 50, a review of those and of E-51, found H-111 to H-116, M-253 to M-256, L-492 to L-503, T-74 and D-50: fixed. Round 51, a review of those and of E-52, found H-117 to H-121, M-257 to M-261, L-504 to L-511, T-75 and D-51: fixed. Open (below): T-68, T-69,
 and the enhancements E-29, E-30, E-36, E-42 to E-45 and E-1 to E-4, E-6 to E-8, E-22 and E-25 (planned in TODO.md). L-110, T-43 and T-47 are left as they are, by your
 decision (see Resolved).
 
@@ -1238,26 +1238,6 @@ Most important first.
 
 | ID | Title | Kind |
 |---|---|---|
-| H-117 | A media query changing inside the page paints it once before its check, put off to the next frame: 185 s (round 51, regression). | High |
-| H-118 | Chained small blurs each count a quarter pass, unscaled by CSS transforms: 23 s, over 200 s scaled (round 51, regression). | High |
-| H-119 | Markdown: `<!--` in an attribute is stripped as a comment from the run count: 25 s (round 51, regression). | High |
-| H-120 | Markdown: a link definition parts a run of bare HTML blocks: over 400 s (round 51). | High |
-| H-121 | Markdown: ordinary paragraphs between MathML paragraphs part the run: 21.5 s (round 51). | High |
-| M-257 | Markdown: separate wrapped HTML blocks are summed; an ordinary poem of `<p>` stanzas is all plain text (round 51, regression). | Medium |
-| M-258 | A box spanning more than 50 screens loses its effects (a long section's shadow): round 51, regression. | Medium |
-| M-259 | Pocket: a site voice with a bad tensor breaks every voice, built-in ones too (round 51). | Medium |
-| M-260 | Pocket: a site record named like a built-in voice replaces it, cached under its key; unlisted records added (round 51). | Medium |
-| M-261 | Pocket: on plain HTTP `caches` is undefined and Pocket fails to load when the site has voices (round 51). | Medium |
-| L-504 | Any backslash in a page's CSS runs the full effect count (round 51). | Low |
-| L-505 | Pocket: French with no matching site record loads with no voices (round 51). | Low |
-| L-506 | Pocket: `pocketEntry()` read after awaits, for the book open then, not the bundle loading (round 51). | Low |
-| L-507 | Pocket: no size or count cap on the site's voices file (round 51). | Low |
-| L-508 | Pocket: the site voices' version can repeat for a re-saved file of the same size (round 51). | Low |
-| L-509 | Statistics: the result isn't announced; an older count can clear `aria-busy` (round 51). | Low |
-| L-510 | Statistics: "about under 1 min", "(1 words)", "100%" with words-free sections left (round 51). | Low |
-| L-511 | Statistics and search: `display:none` spelt with other spacing is counted (round 51). | Low |
-| T-75 | E-52's test only with SLOW=1; statistics test gaps; the voices fixture names a missing file (round 51). | Tests |
-| D-51 | E-51 and README describe the old statistics; the voices.json comment documents an ignored value (round 51). | Docs |
 | T-69 | Round 41's bypasses have tests now (a list in a quote, after a fence-like line; a sprite group used many times; data: with a space and with %; data: and oddly typed huge pictures; GIF frames; many cheap uses); still none for a folder book's huge picture served by its address, or for L-465's HTML block after a list. | Tests |
 | H-73 | Long unbreakable words freeze HTML, EPUB and Markdown pages in the browser's layout (`*a` × 50,000, 100 KB: 11 s; 400 KB: 45 s); plain text, and Markdown shown as plain text, are covered (round 43). Tried: a `<wbr>` every 200 characters (the word 7.7 s, but a 900 KB page of `` $`x `` that took 1.4 s then took over 40 s), fewer breaks (both about 5 to 7 s), zero-width spaces (no help for the slow word). The cost is Chromium's, with the reader's columns and wrapping: open, for a better idea. | High |
 | L-475 | The check's 5 s budget is fixed: a legitimate large document can show as plain text on a slow device, and differently from visit to visit (positions and contents then differ); reading aloud and the audiobook speak the note and the raw markup (round 43). Fix: a budget scaled by a calibration sample; a "show as Markdown anyway" action; the note kept out of what is spoken. | Low |
@@ -1348,7 +1328,8 @@ state made by the Python package was checked to speak in pocket-tts-js earlier (
 its size unpacked; words, divided as the book's language divides them (`Intl.Segmenter`, so Chinese, Japanese and Thai
 count right); characters; pictures; sections, with the average and the longest; printed pages (275 words each); reading
 time (238 words a minute); and how much is read and left from the current place. The text is the pages' own (as search
-gathers it), counted once per book when the panel first opens, again after an edit. Comics show pages instead.
+gathers it, text its own style hides left out), counted when the panel first opens (from search's text if gathered),
+again after an edit; "Read so far" follows the page. Comics show only their sizes.
 
 ### E-50. Reverb-TTS: a voice in the browser and on the server
 [Reverb-TTS](https://github.com/software-mansion-labs/Reverb-TTS) (Software Mansion, November 2026): a 297M-parameter
@@ -1418,6 +1399,26 @@ From all reviews so far, with the commits that fixed them. An item left as it is
 
 | ID | Title | Fixed in |
 |---|---|---|
+| H-117 | A media query changing inside the page paints it once before its check, put off to the next frame: 185 s (round 51, regression). Checked at once in the frame's own resize and media-query listeners, once a task; the reader's relayout still before the next frame. | `COMMIT51` |
+| H-118 | Chained small blurs each count a quarter pass, unscaled by CSS transforms: 23 s, over 200 s scaled (round 51, regression). Only the first small blur in a filter is cheap; CSS blur radii and spreads scaled by the element's drawn size over its own. | `COMMIT51` |
+| H-119 | Markdown: `<!--` in an attribute is stripped as a comment from the run count: 25 s (round 51, regression). Comments not stripped; only a block that is a comment alone is free. | `COMMIT51` |
+| H-120 | Markdown: a link definition parts a run of bare HTML blocks: over 400 s (round 51). Link and note definitions don't part a run. | `COMMIT51` |
+| H-121 | Markdown: ordinary paragraphs between MathML paragraphs part the run: 21.5 s (round 51). MathML counted over the whole document; past the limit, the blocks holding the most shown as text. | `COMMIT51` |
+| M-257 | Markdown: separate wrapped HTML blocks are summed; an ordinary poem of `<p>` stanzas is all plain text (round 51, regression). A block that is one block element, opened first and closed last (attribute values read; no comment, CDATA or raw text), is counted on its own; bare blocks together; one note per run. | `COMMIT51` |
+| M-258 | A box spanning more than 50 screens loses its effects (a long section's shadow): round 51, regression. Charged on every screen it spans, never set off for its length. | `COMMIT51` |
+| M-259 | Pocket: a site voice with a bad tensor breaks every voice, built-in ones too (round 51). Every record checked as the engine reads it (type, length, shape); a damaged file leaves the site's voices out. | `COMMIT51` |
+| M-260 | Pocket: a site record named like a built-in voice replaces it, cached under its key; unlisted records added (round 51). Only records named site:<id> for listed voices, each once, none named like a built-in voice. | `COMMIT51` |
+| M-261 | Pocket: on plain HTTP `caches` is undefined and Pocket fails to load when the site has voices (round 51). Cache Storage used only where it exists. | `COMMIT51` |
+| L-504 | Any backslash in a page's CSS runs the full effect count (round 51). Backslashes inside quoted strings ignored. | `COMMIT51` |
+| L-505 | Pocket: French with no matching site record loads with no voices (round 51). A file holding none of the listed voices counts as unreadable: French says so instead of loading. | `COMMIT51` |
+| L-506 | Pocket: `pocketEntry()` read after awaits, for the book open then, not the bundle loading (round 51). The bundle's entry looked up by the bundle loading. | `COMMIT51` |
+| L-507 | Pocket: no size or count cap on the site's voices file (round 51). At most 64 MB and 1,000 voices. | `COMMIT51` |
+| L-508 | Pocket: the site voices' version can repeat for a re-saved file of the same size (round 51). The bytes' hash when the server gives no ETag or Last-Modified. | `COMMIT51` |
+| L-509 | Statistics: the result isn't announced; an older count can clear `aria-busy` (round 51). The live region back, busy while counting; cleared only by the latest count. | `COMMIT51` |
+| L-510 | Statistics: "about under 1 min", "(1 words)", "100%" with words-free sections left (round 51). "under 1 min" alone; percentages rounded down, "all read" when nothing is left; plural words. | `COMMIT51` |
+| L-511 | Statistics and search: `display:none` spelt with other spacing is counted (round 51). display: none read from the parsed style, however written. | `COMMIT51` |
+| T-75 | E-52's test only with SLOW=1; statistics test gaps; the voices fixture names a missing file (round 51). A fast PTVB test (walk, checks, merge, hash); statistics from search's text, comics, the live region; round 51's effects and Markdown cases; the fixture names voices.bin. Not covered: L-506, a recount after an edit. | `COMMIT51` |
+| D-51 | E-51 and README describe the old statistics; the voices.json comment documents an ignored value (round 51). README and E-51 describe the statistics as they are; the voices.json comment says the file values aren't read. | `COMMIT51` |
 | H-111 | CSS-escaped property names get past the no-effects skip: the page isn't counted (21 to 45 s): round 50. Never skipped when its styles hold a backslash. | `de0a192` |
 | H-112 | An escaped inline `\61nimation` outranks the blanket rule: frozen (round 50). Animations and transitions removed from every style attribute, as the browser parsed it. | `de0a192` |
 | H-113 | SMIL animations of size or transform grow filtered shapes after the count: frozen (round 50). Every SVG animation element removed (set, animate, animateTransform, animateMotion, animateColor, discard). | `de0a192` |

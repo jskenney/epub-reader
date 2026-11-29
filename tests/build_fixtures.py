@@ -1645,7 +1645,7 @@ def main():
         {"id": "encoded", "name": "Encoded dots", "ref_audio": "%2e%2e/reader/clip.wav", "ref_text": "x"},
         {"id": "rooted", "name": "From the root", "ref_audio": "/clip.wav", "ref_text": "x"},
         # (E-52) A Pocket browser voice from a Pocket voice server's studio: in Pocket's list, not the server voice's.
-        {"id": "site-anna", "name": "Site Anna", "pocket": {"english_2026-04": "pocket/english_2026-04/site-anna.ptvb"}}]}))
+        {"id": "site-anna", "name": "Site Anna", "pocket": {"english_2026-04": "pocket/english_2026-04/voices.bin"}}]}))
     # Its merged file: a real voice state (a built-in voice of the self-hosted bundle, when fetched) renamed site:site-anna.
     own = REPO / "pocket" / "model" / "english_2026-04" / "voices.bin"
     if own.exists():
@@ -1963,6 +1963,18 @@ def main():
     (books / "slow50.png").write_bytes(png(10, 10, (200, 0, 0)))
     # (L-500) Statistics: words hidden by the page's own style aren't counted.
     (books / "stats-hidden.html").write_text("<!doctype html><html><head><title>Hidden</title></head><body><p>one two three four five</p><p style=\"display: none\">hidden hidden hidden</p><div style=\"DISPLAY:NONE\"><p>gone gone</p></div></body></html>")
+    # Round 51.
+    # (H-117) Effects a forced-colors media query turns on; (H-118) 79 small blurs, and the same scaled up ten times;
+    # (M-258) a long boxed section with a shadow, kept; (L-504) a page whose only backslash is in a quoted string.
+    fx51 = {
+        "fc": f'<style>@media (forced-colors: active){{.d{{{blur20}}}}} .d{{position:absolute;left:0;top:0;{big}}}</style><div style="position:relative">' + '<div class="d"></div>' * 50 + '</div>',
+        "cheap": f'<div style="{big};filter:' + ' '.join(['blur(7px)'] * 79) + '"></div>',
+        "cheapscale": '<div style="width:90px;height:60px;background:teal;transform:scale(10);transform-origin:0 0;filter:' + ' '.join(['blur(7px)'] * 79) + '"></div>',
+        "tall": '<div class="box" style="box-shadow:0 0 12px rgba(0,0,0,.4);padding:1em">' + "".join(f"<p>Paragraph {i} of a long boxed section, with enough words to fill a line or two of the column.</p>" for i in range(1500)) + '</div>',
+        "quote": '<style>q:before{content:"\\201C"} q:after{content:"\\201D"}</style><p>She said <q>hello</q>.</p>',
+    }
+    for k, v in fx51.items():
+        (books / f"fx51-{k}.html").write_text(f"<!doctype html><html><head><title>Effects {k}</title></head><body><h1>Effects {k}</h1>{v}<p>After the effects.</p></body></html>")
     print(f"Built {SITE}")
 
 
