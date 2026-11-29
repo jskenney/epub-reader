@@ -877,7 +877,7 @@ test('statistics: "Read so far" follows the page and says "all read" at the end;
 });
 
 // Round 51.
-test('a media query turning effects on inside the page, chained small blurs, and the same scaled up are capped; a long boxed section keeps its shadow; a quoted backslash keeps the skip (round 51 review, H-117, H-118, M-258, L-504)', async () => {
+test('a media query turning effects on inside the page, chained small blurs, and the same scaled up are capped; a long boxed section keeps its shadow; a quoted backslash is counted and paints quickly (round 51 review, H-117, H-118, M-258; round 52, H-122)', async () => {
   for (const k of ['fc', 'cheap', 'cheapscale', 'tall', 'quote']) {
     const page = await h.newPage({ viewport: { width: 1000, height: 700 } });
     await h.openReader(page, `${h.READER}?book=books/fx51-${k}.html`);
@@ -886,7 +886,7 @@ test('a media query turning effects on inside the page, chained small blurs, and
     const ms = await paintMs(page).catch(e => { throw new Error(`${k}: ${e.message.split('\n')[0]}`); });
     assert.ok(ms < 5000, `${k}: painted in ${ms} ms`);
     if (k === 'tall') assert.equal(await h.inFrame(page, doc => doc.querySelectorAll('[data-spine-fx-off]').length), 0, 'the shadow kept');
-    if (k === 'quote') assert.equal(await h.inFrame(page, doc => doc.__fxNone), true, 'skipped as a page with no effects');
+    if (k === 'quote') assert.equal(await h.inFrame(page, doc => doc.__fxNone), false, 'counted: any backslash runs the count (round 52, H-122)');
     await page.close();
   }
 });
