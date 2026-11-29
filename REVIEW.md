@@ -1226,9 +1226,31 @@ turns are unchanged (30 to 100 ms). All **fixed** (`6bd668a`; see Resolved for h
   covers the search path, a recount after an edit or comics; the voices fixture names a file never written (T-75). E-51
   and README describe the old statistics; the voices.json comment documents a file value the code ignores (D-51).
 
+### Round 52
+
+A review of round 51's fixes at `6c668f2` (two reviewers, each finding reproduced in Chromium). Normal page turns are
+unchanged (about 50 ms); held media queries respond as before (dark mode, reduced motion, widths, the reader's narrow
+layout); the merged Pocket voices parse with the engine's own parser. **Open**, in the table below:
+- Effects: a comment's quotes are read as a string that swallows an escaped name, so the page is skipped: 16 s for two
+  boxes (H-122; round 51's L-504). A `:hover` rule's size changes stay and bring `@container` queries or larger areas
+  on after the check: 20.8 s for five boxes (H-125). Conditions that aren't media queries (`light-dark()` with a style
+  container query) change with the system's colour scheme, drawn before the check: 11.8 s for three (H-126). Chained
+  drop shadows cost twice as much at each step, counted once each: 26 on a 2 px box take 11 s, 30 crash the tab; SVG
+  likewise (H-127). A huge spread puts each element on 5,000 screens, which the check itself then walks: 16 s (H-128;
+  round 51's M-258). `1e+07px` is read as 7 px (L-512).
+- Markdown: a "closed" block isn't laid out on its own when styled `display:contents` (or inline, or hidden), and a
+  closed `<p hidden>` parts bare runs that are laid out as one: ten blocks, over 400 s (H-123). MathML elements not on
+  the list (`<mx>`, `<maction>`, `<none>`) aren't counted: 31 s to open (H-124).
+- Pocket site voices: the 64 MB cap holds about ten real voices (5.9 MB each), past which all are dropped (M-262); one
+  damaged record drops every site voice, not just itself (L-513); the merged file, over 50 MB, is never freed (L-514).
+- Statistics: the live region now reads "Read so far" at every page turn (L-515); pictures the page hides are counted
+  (L-516).
+- Tests: the merge isn't read by the engine's parser; "counted from search's text" would pass counting afresh; the
+  run token is untested (T-76).
+
 ## Summary
 
-Round 34 was a full review at `a955cc8`, after E-46 to E-48. Its High and Medium items are fixed (`e50e041`, `62de5b1`; see Resolved), and rounds 35 and 36 reviewed the fixes. L-431 to L-442 are fixed too (round 37), and the tests and docs items (round 38). E-49 (Refresh) is built. Round 39, a full review after it: its findings are fixed, the last ones by your decisions. E-50 (Reverb-TTS) is built, off by default. Round 40, a full review after it, found two High items (hostile Markdown and SVG that freeze the tab), five Medium (a crashing picture, Reverb's codec and engine licences, custom voices' pace, site voices' versions), eleven Low, four tests and six docs items: all fixed but T-68. Round 41, a review of those fixes, found three High items (bypasses of H-59 and H-60), seven Medium (M-218 to M-224) and seven Low (L-463 to L-469): fixed. Round 42, a review of those, found more ways round the same defences (H-64 to H-67, M-225 to M-228, L-470 to L-474): fixed by a sturdier approach, your decision (see Round 42). Round 43, a review of that, found regressions and ways round (fixed) and five items left open; round 44 fixed H-70, H-71 and M-233, leaving H-73 and L-475; round 45, a review of those fixes, found H-75 to H-77, M-235 to M-238 and L-477: fixed. Round 46, a review of those, found H-78 to H-85, M-239, M-240, L-478 to L-480, T-70 and D-48: fixed. Round 47, a review of those, found H-86 to H-92, M-241 to M-245, L-481 to L-484 and T-71: fixed. Round 48, a review of those, found H-93 to H-99, M-246 to M-249, L-485 to L-487 and T-72: fixed by blunt limits, your decision. Round 49, a review of those, found H-100 to H-110, M-250 to M-252, L-488 to L-491, T-73 and D-49: fixed. Round 50, a review of those and of E-51, found H-111 to H-116, M-253 to M-256, L-492 to L-503, T-74 and D-50: fixed. Round 51, a review of those and of E-52, found H-117 to H-121, M-257 to M-261, L-504 to L-511, T-75 and D-51: fixed. Open (below): T-68, T-69,
+Round 34 was a full review at `a955cc8`, after E-46 to E-48. Its High and Medium items are fixed (`e50e041`, `62de5b1`; see Resolved), and rounds 35 and 36 reviewed the fixes. L-431 to L-442 are fixed too (round 37), and the tests and docs items (round 38). E-49 (Refresh) is built. Round 39, a full review after it: its findings are fixed, the last ones by your decisions. E-50 (Reverb-TTS) is built, off by default. Round 40, a full review after it, found two High items (hostile Markdown and SVG that freeze the tab), five Medium (a crashing picture, Reverb's codec and engine licences, custom voices' pace, site voices' versions), eleven Low, four tests and six docs items: all fixed but T-68. Round 41, a review of those fixes, found three High items (bypasses of H-59 and H-60), seven Medium (M-218 to M-224) and seven Low (L-463 to L-469): fixed. Round 42, a review of those, found more ways round the same defences (H-64 to H-67, M-225 to M-228, L-470 to L-474): fixed by a sturdier approach, your decision (see Round 42). Round 43, a review of that, found regressions and ways round (fixed) and five items left open; round 44 fixed H-70, H-71 and M-233, leaving H-73 and L-475; round 45, a review of those fixes, found H-75 to H-77, M-235 to M-238 and L-477: fixed. Round 46, a review of those, found H-78 to H-85, M-239, M-240, L-478 to L-480, T-70 and D-48: fixed. Round 47, a review of those, found H-86 to H-92, M-241 to M-245, L-481 to L-484 and T-71: fixed. Round 48, a review of those, found H-93 to H-99, M-246 to M-249, L-485 to L-487 and T-72: fixed by blunt limits, your decision. Round 49, a review of those, found H-100 to H-110, M-250 to M-252, L-488 to L-491, T-73 and D-49: fixed. Round 50, a review of those and of E-51, found H-111 to H-116, M-253 to M-256, L-492 to L-503, T-74 and D-50: fixed. Round 51, a review of those and of E-52, found H-117 to H-121, M-257 to M-261, L-504 to L-511, T-75 and D-51: fixed. Round 52, a review of those, found H-122 to H-128, M-262, L-512 to L-516 and T-76: open. Open (below): those, T-68, T-69,
 and the enhancements E-29, E-30, E-36, E-42 to E-45 and E-1 to E-4, E-6 to E-8, E-22 and E-25 (planned in TODO.md). L-110, T-43 and T-47 are left as they are, by your
 decision (see Resolved).
 
@@ -1238,6 +1260,20 @@ Most important first.
 
 | ID | Title | Kind |
 |---|---|---|
+| H-122 | A comment's quotes, read as a string, hide an escaped property name from the no-effects skip: 16 s (round 52, regression). | High |
+| H-123 | Markdown: "closed" blocks styled display:contents/inline/none, or a closed `<p hidden>` between bare runs, rebuild H-115: over 400 s (round 52). | High |
+| H-124 | Markdown: MathML elements not on the list aren't counted: 31 s (round 52). | High |
+| H-125 | A `:hover` rule's size changes bring container queries or larger areas on after the check: 20.8 s (round 52). | High |
+| H-126 | `light-dark()` with a style container query changes with the colour scheme, drawn before the check: 11.8 s (round 52). | High |
+| H-127 | Chained drop shadows cost exponentially, counted linearly: 11 s on a 2 px box, a crash at 30; SVG likewise (round 52). | High |
+| H-128 | A huge spread makes the check walk 5,000 screens per element: 16 s (round 52, regression). | High |
+| M-262 | Pocket: the 64 MB cap holds about ten real site voices; past it all are dropped (round 52). | Medium |
+| L-512 | Exponent notation (`1e+07px`) read as 7 px in effect sizes (round 52). | Low |
+| L-513 | Pocket: one damaged site record drops every site voice (round 52). | Low |
+| L-514 | Pocket: the merged voices file (over 50 MB) is never freed (round 52). | Low |
+| L-515 | Statistics: the live region reads "Read so far" at every page turn (round 52, regression). | Low |
+| L-516 | Statistics: pictures the page hides are counted (round 52). | Low |
+| T-76 | The merge isn't read by the engine's parser; the search-text path and the run token aren't really tested (round 52). | Tests |
 | T-69 | Round 41's bypasses have tests now (a list in a quote, after a fence-like line; a sprite group used many times; data: with a space and with %; data: and oddly typed huge pictures; GIF frames; many cheap uses); still none for a folder book's huge picture served by its address, or for L-465's HTML block after a list. | Tests |
 | H-73 | Long unbreakable words freeze HTML, EPUB and Markdown pages in the browser's layout (`*a` × 50,000, 100 KB: 11 s; 400 KB: 45 s); plain text, and Markdown shown as plain text, are covered (round 43). Tried: a `<wbr>` every 200 characters (the word 7.7 s, but a 900 KB page of `` $`x `` that took 1.4 s then took over 40 s), fewer breaks (both about 5 to 7 s), zero-width spaces (no help for the slow word). The cost is Chromium's, with the reader's columns and wrapping: open, for a better idea. | High |
 | L-475 | The check's 5 s budget is fixed: a legitimate large document can show as plain text on a slow device, and differently from visit to visit (positions and contents then differ); reading aloud and the audiobook speak the note and the raw markup (round 43). Fix: a budget scaled by a calibration sample; a "show as Markdown anyway" action; the note kept out of what is spoken. | Low |
