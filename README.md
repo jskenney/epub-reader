@@ -409,6 +409,10 @@ site as the reader.
   language, fixed or reflowable layout, reading direction, and package
   details. Fields the book doesn't provide are left out. A collapsible
   Description under the title shows the book's blurb as plain text.
+- Pages whose visual effects (filters, shadows, masks) would take too long to
+  draw show without them. To keep that check sound, a book's animations, its
+  styles for :hover, :focus and similar states, container queries and
+  `light-dark()` colours are removed; its other styling stays.
   Statistics under it (I opens it): the file's size and its size unpacked,
   words (divided as the book's language divides them, so Chinese, Japanese
   and Thai count right), characters, pictures, sections and the longest one,
@@ -826,7 +830,9 @@ French has no built-in voices at this revision (its only bundle is the
 24-layer `french_24l`, with no `voices.bin`), so Pocket reads French books
 only with the site's own French voices, which a Pocket voice server's studio
 makes (it writes `/tts-voices/pocket/<bundle>/voices.bin` for each bundle;
-the reader adds those voices to the bundle's own). Otherwise French books are read by device
+the reader adds those voices to the bundle's own: only the voices listed in
+`voices.json`, each checked as the engine reads it; a file of at most 256 MB,
+about 40 voices). Otherwise French books are read by device
 voices, ZONOS3 or Reverb in the browser (with WebGPU), or the server voice when its server lists French (as a ZONOS3 or Pocket server does); Kokoro reads only English.
 
 ## Self-hosting ZONOS3

@@ -718,7 +718,7 @@ test('Markdown: a line that only looks like a fence, and a tab before trailing s
 });
 
 // E-52.
-test('a PTVB1 voices file is walked and checked as the engine reads it; only the listed site voices are merged, none in place of a built-in one (E-52; round 51 review, M-259, M-260, L-505, L-507, L-508, T-75)', () => {
+test('a PTVB1 voices file is walked and checked as the engine reads it; only the listed site voices are merged, none in place of a built-in one (E-52; round 51 review, M-259, M-260, L-505, L-507, L-508, T-75; round 52, L-513, T-76)', async () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
   const a = src.indexOf('const PTVB_MAX'), b = src.indexOf('\n', src.indexOf('function bytesHash'));
   const { ptvbRecords, ptvbNames, ptvbMerge, bytesHash } = new Function(src.slice(a, b) + '; return { ptvbRecords, ptvbNames, ptvbMerge, bytesHash };')();
@@ -737,8 +737,8 @@ test('a PTVB1 voices file is walked and checked as the engine reads it; only the
   assert.deepEqual(ptvbNames(own), ['alba', 'jean']);
   assert.throws(() => ptvbNames(own.slice(0, own.byteLength - 10)), /cut short/);
   assert.throws(() => ptvbNames(enc.encode('NOPE!xxxx').buffer), /not a PTVB1/);
-  assert.throws(() => ptvbRecords(file([['x', [[3, [1], 4]]]])), /unknown type 3/);
-  assert.throws(() => ptvbRecords(file([['x', [[0, [2], 7]]]])), /length isn't its shape/);
+  assert.throws(() => ptvbNames(file([['x', [[3, [1], 4]]]])), /unknown type 3/);
+  assert.throws(() => ptvbNames(file([['x', [[0, [2], 7]]]])), /length isn't its shape/);
   assert.throws(() => ptvbRecords(file([], 5000)), /more than 1000/);
   // The merge: listed site voices only, once each, none named like a built-in one; the result is read as the engine reads it.
   const site = file([['site:anna', ok], ['alba', ok], ['site:other', ok], ['site:anna', ok]]);
@@ -747,6 +747,14 @@ test('a PTVB1 voices file is walked and checked as the engine reads it; only the
   const all = new Uint8Array(merged.parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of merged.parts) { all.set(p, at); at += p.length; }
   assert.deepEqual(ptvbNames(all.buffer), ['alba', 'jean', 'site:anna']);
   assert.deepEqual(ptvbMerge(own, site, new Map([['site:none', 'x']])).names, []);
+  // (Round 52: the merged file read by the engine's own parser, T-76; a damaged record left out by itself, L-513.)
+  const { parseVoiceStatesBin } = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '..', 'pocket', 'lib', 'binary.js')).href);
+  assert.deepEqual(Object.keys(parseVoiceStatesBin(all.buffer)), ['alba', 'jean', 'site:anna']);
+  const mixed = file([['site:bad', [[0, [2], 7]]], ['site:anna', ok]]);
+  const m2 = ptvbMerge(own, mixed, new Map([['site:anna', 'Anna'], ['site:bad', 'Bad']]));
+  assert.deepEqual(m2.names, ['site:anna']);
+  const all2 = new Uint8Array(m2.parts.reduce((n, p) => n + p.length, 0)); at = 0; for (const p of m2.parts) { all2.set(p, at); at += p.length; }
+  assert.deepEqual(Object.keys(parseVoiceStatesBin(all2.buffer)), ['alba', 'jean', 'site:anna']);
   // A re-saved file of the same size has another version.
   const x = new Uint8Array(64), y = new Uint8Array(64); y[10] = 1;
   assert.notEqual(bytesHash(x.buffer), bytesHash(y.buffer));
@@ -776,6 +784,11 @@ test('Markdown: HTML blocks in a row are counted together; a large one is shown 
     [Array.from({ length: 4 }, () => `<math>${'<mi>x</mi>'.repeat(24000)}</math>`).join('\n\n') + '\n', true],
     [Array.from({ length: 4 }, () => `<math>${'<mi>x</mi>'.repeat(24000)}</math>`).join('\n\nx\n\n') + '\n', true],   // (H-121)
     [Array.from({ length: 350 }, (_, i) => `<p class="stanza">${'line<br>\n'.repeat(9)}line ${i}</p>`).join('\n\n') + '\n', false],   // (M-257)
+    // (Round 52: styled or hidden "closed" blocks join runs, H-123; MathML not on any list, H-124.)
+    [Array.from({ length: 10 }, () => `<p style="display:contents">${'a<br>'.repeat(1999)}</p>`).join('\n\n') + '\n', true],
+    ['<style>p.v{display:contents}</style>\n\n' + Array.from({ length: 10 }, () => `<p class=v>${'a<br>'.repeat(1999)}</p>`).join('\n\n') + '\n', true],
+    [Array.from({ length: 10 }, () => `<br>\n${'a<br>\n'.repeat(1998)}`).join('\n\n<p hidden></p>\n\n') + '\n', true],
+    [Array.from({ length: 4 }, () => `<math>${'<mx>x</mx>'.repeat(24000)}</math>`).join('\n\nx\n\n') + '\n', true],
     [Array.from({ length: 3 }, () => `<div>${brs(500)}</div>`).join('\n\n') + '\n', false],
     [`<div>${brs(1000)}</div>\n\nA paragraph between.\n\n<div>${brs(1000)}</div>\n`, false],
   ]) assert.equal(run(md).plainBlocks, plain, md.slice(0, 30));
@@ -846,7 +859,8 @@ test('statistics: "Read so far" follows the page and says "all read" at the end;
   const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#statsList dt')].map(dt => [dt.textContent, dt.nextElementSibling.textContent])));
   assert.equal(got.Unpacked, undefined);
   assert.match(got.Sections, /words on average\)$/);
-  assert.equal(await page.getAttribute('#statsList', 'aria-live'), 'polite');
+  assert.equal(await page.getAttribute('#statsList', 'aria-live'), null);   // (round 52: said in a status of its own, L-515)
+  assert.match(await page.textContent('#statsSay'), /^Statistics: 2,001 words/);
   assert.equal(await page.getAttribute('#statsList', 'aria-busy'), 'false');
   const left = () => page.evaluate(() => document.querySelector('#statsLeft')?.textContent);
   const first = await left();
@@ -888,7 +902,8 @@ test('statistics: counted from search\'s text the same; comics show only their s
   await page.keyboard.press('i');
   await page.waitForFunction(() => /^[\d,]+$/.test(document.querySelector('#statsWords')?.textContent || ''), null, { timeout: 15000 });
   assert.equal(await page.textContent('#statsWords'), '2,001');
-  assert.equal(await page.getAttribute('#statsList', 'aria-live'), 'polite');
+  assert.equal(await page.getAttribute('#statsList', 'data-from'), 'search', 'counted from search\'s text (T-76)');
+  assert.equal(await page.getAttribute('#statsSay', 'role'), 'status');
   await page.close();
   page = await h.newPage();
   await h.openReader(page, `${h.READER}?book=books/comic.cbz`);
@@ -896,5 +911,33 @@ test('statistics: counted from search\'s text the same; comics show only their s
   await page.keyboard.press('i');
   assert.ok(await h.waitFor(() => page.evaluate(() => document.querySelectorAll('#statsList dt').length > 0), 10000));
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#statsList dt')].map(d => d.textContent).filter(t => !/size|Unpacked/.test(t))), []);
+  await page.close();
+});
+
+// Round 52 (the blunter approach).
+test('an escaped name between comments, :hover sizes, light-dark() style queries, chained drop shadows (CSS and SVG) and huge spreads open and paint in good time (round 52 review, H-122, H-125 to H-128)', async () => {
+  for (const k of ['comment', 'hover', 'lightdark', 'dropchain', 'svgchain', 'spread']) {
+    const page = await h.newPage({ viewport: { width: 1000, height: 700 } });
+    const t0 = Date.now();
+    await h.openReader(page, `${h.READER}?book=books/fx52-${k}.html`);
+    assert.ok(await h.waitFor(async () => /After the effects/.test(await frameText(page)), 25000), `${k}: opened`);
+    assert.ok(Date.now() - t0 < 20000, `${k}: opened in ${Date.now() - t0} ms`);
+    if (k === 'hover') await page.mouse.move(500, 400);
+    if (k === 'lightdark') await page.emulateMedia({ colorScheme: 'dark' });
+    const ms = await paintMs(page).catch(e => { throw new Error(`${k}: ${e.message.split('\n')[0]}`); });
+    assert.ok(ms < 5000, `${k}: painted in ${ms} ms`);
+    if (k === 'hover') assert.equal(await h.inFrame(page, doc => [...doc.querySelectorAll('style')].some(st => /:hover|@container/.test(st.textContent))), false, 'hover and container rules removed');
+    await page.close();
+  }
+});
+
+test('statistics: pictures the page hides aren\'t counted (round 52 review, L-516)', async () => {
+  const page = await h.newPage();
+  await h.openReader(page, `${h.READER}?book=books/stats-hidden-pic.html`);
+  assert.ok(await h.waitFor(async () => /one two/.test(await frameText(page)), 10000));
+  await page.keyboard.press('i');
+  await page.waitForFunction(() => /^[\d,]+$/.test(document.querySelector('#statsWords')?.textContent || ''), null, { timeout: 15000 });
+  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#statsList dt')].map(dt => [dt.textContent, dt.nextElementSibling.textContent])));
+  assert.equal(got.Pictures, '1');
   await page.close();
 });

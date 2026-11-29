@@ -1975,6 +1975,20 @@ def main():
     }
     for k, v in fx51.items():
         (books / f"fx51-{k}.html").write_text(f"<!doctype html><html><head><title>Effects {k}</title></head><body><h1>Effects {k}</h1>{v}<p>After the effects.</p></body></html>")
+    # Round 52 (the blunter approach). (H-122) an escaped name between two comments' quotes; (H-125) a :hover rule widening
+    # a container whose query adds filters; (H-126) light-dark() with a style container query; (H-127) chained drop
+    # shadows, CSS and SVG; (H-128) many elements with a huge spread; and a page whose hover and container styling goes.
+    fx52 = {
+        "comment": '<style>/* " */ .d{f\\69lter:' + " ".join(["blur(30px)"] * 20) + f';position:absolute;left:0;top:0;{big}}} /* " */</style><div style="position:relative">' + '<div class="d"></div>' * 50 + '</div>',
+        "hover": '<style>.c{container-type:inline-size;width:100px} html:hover .c{width:900px} @container (min-width:500px){.d{' + blur20 + '}} .d{width:900px;height:600px;background:teal}</style><div class="c">' + '<div class="d"></div>' * 50 + '</div>',
+        "lightdark": "<style>@property --c{syntax:'<color>';inherits:true;initial-value:red} .c{color-scheme:light dark;--c:light-dark(rgb(0,128,0),rgb(0,0,255));container-name:k} @container k style(--c: rgb(0, 0, 255)){.d{" + blur20 + "}} .d{width:900px;height:600px;background:teal}</style><div class=\"c\">" + '<div class="d"></div>' * 50 + '</div>',
+        "dropchain": '<div style="width:2px;height:2px;background:red;filter:' + ' '.join(['drop-shadow(0 0 0 red)'] * 30) + '"></div>',
+        "svgchain": f'<svg {SV} width="200" height="200"><defs><filter id="dc">' + '<feDropShadow dx="0" dy="0" stdDeviation="0"/>' * 30 + '</filter></defs><rect width="2" height="2" fill="red" filter="url(#dc)"/></svg>',
+        "spread": '<p>' + '<i style="box-shadow:0 0 0 999999px red">x</i>' * 20000 + '</p>',
+    }
+    for k, v in fx52.items():
+        (books / f"fx52-{k}.html").write_text(f"<!doctype html><html><head><title>Effects {k}</title></head><body><h1>Effects {k}</h1>{v}<p>After the effects.</p></body></html>")
+    (books / "stats-hidden-pic.html").write_text('<!doctype html><html><head><title>Hidden pictures</title></head><body><p>one two</p><svg style="display:none"><rect width="1" height="1"/></svg><div hidden><img alt="" src="slow50.png"></div><img alt="" src="slow50.png"></body></html>')
     print(f"Built {SITE}")
 
 
