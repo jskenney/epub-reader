@@ -1203,7 +1203,7 @@ is unchanged (page turns 33 ms before and after). All **fixed** (`de0a192`; see 
 ### Round 51
 
 A review of round 50's fixes and of E-52 at `e3b6e75` (two reviewers, each finding reproduced in Chromium). Normal page
-turns are unchanged (30 to 100 ms). All **fixed** (`COMMIT51`; see Resolved for how):
+turns are unchanged (30 to 100 ms). All **fixed** (`6bd668a`; see Resolved for how):
 - Effects: a media query changing inside the page paints it once before the check, now put off to the next frame: 185 s
   (H-117; round 50's L-493 coalescing). Small blurs chained (79 of 7 px) each count a quarter pass, and CSS transforms
   don't scale them: 23 s, over 200 s scaled (H-118; round 50's M-255). A box spanning more than 50 screens loses its
@@ -1399,26 +1399,26 @@ From all reviews so far, with the commits that fixed them. An item left as it is
 
 | ID | Title | Fixed in |
 |---|---|---|
-| H-117 | A media query changing inside the page paints it once before its check, put off to the next frame: 185 s (round 51, regression). Checked at once in the frame's own resize and media-query listeners, once a task; the reader's relayout still before the next frame. | `COMMIT51` |
-| H-118 | Chained small blurs each count a quarter pass, unscaled by CSS transforms: 23 s, over 200 s scaled (round 51, regression). Only the first small blur in a filter is cheap; CSS blur radii and spreads scaled by the element's drawn size over its own. | `COMMIT51` |
-| H-119 | Markdown: `<!--` in an attribute is stripped as a comment from the run count: 25 s (round 51, regression). Comments not stripped; only a block that is a comment alone is free. | `COMMIT51` |
-| H-120 | Markdown: a link definition parts a run of bare HTML blocks: over 400 s (round 51). Link and note definitions don't part a run. | `COMMIT51` |
-| H-121 | Markdown: ordinary paragraphs between MathML paragraphs part the run: 21.5 s (round 51). MathML counted over the whole document; past the limit, the blocks holding the most shown as text. | `COMMIT51` |
-| M-257 | Markdown: separate wrapped HTML blocks are summed; an ordinary poem of `<p>` stanzas is all plain text (round 51, regression). A block that is one block element, opened first and closed last (attribute values read; no comment, CDATA or raw text), is counted on its own; bare blocks together; one note per run. | `COMMIT51` |
-| M-258 | A box spanning more than 50 screens loses its effects (a long section's shadow): round 51, regression. Charged on every screen it spans, never set off for its length. | `COMMIT51` |
-| M-259 | Pocket: a site voice with a bad tensor breaks every voice, built-in ones too (round 51). Every record checked as the engine reads it (type, length, shape); a damaged file leaves the site's voices out. | `COMMIT51` |
-| M-260 | Pocket: a site record named like a built-in voice replaces it, cached under its key; unlisted records added (round 51). Only records named site:<id> for listed voices, each once, none named like a built-in voice. | `COMMIT51` |
-| M-261 | Pocket: on plain HTTP `caches` is undefined and Pocket fails to load when the site has voices (round 51). Cache Storage used only where it exists. | `COMMIT51` |
-| L-504 | Any backslash in a page's CSS runs the full effect count (round 51). Backslashes inside quoted strings ignored. | `COMMIT51` |
-| L-505 | Pocket: French with no matching site record loads with no voices (round 51). A file holding none of the listed voices counts as unreadable: French says so instead of loading. | `COMMIT51` |
-| L-506 | Pocket: `pocketEntry()` read after awaits, for the book open then, not the bundle loading (round 51). The bundle's entry looked up by the bundle loading. | `COMMIT51` |
-| L-507 | Pocket: no size or count cap on the site's voices file (round 51). At most 64 MB and 1,000 voices. | `COMMIT51` |
-| L-508 | Pocket: the site voices' version can repeat for a re-saved file of the same size (round 51). The bytes' hash when the server gives no ETag or Last-Modified. | `COMMIT51` |
-| L-509 | Statistics: the result isn't announced; an older count can clear `aria-busy` (round 51). The live region back, busy while counting; cleared only by the latest count. | `COMMIT51` |
-| L-510 | Statistics: "about under 1 min", "(1 words)", "100%" with words-free sections left (round 51). "under 1 min" alone; percentages rounded down, "all read" when nothing is left; plural words. | `COMMIT51` |
-| L-511 | Statistics and search: `display:none` spelt with other spacing is counted (round 51). display: none read from the parsed style, however written. | `COMMIT51` |
-| T-75 | E-52's test only with SLOW=1; statistics test gaps; the voices fixture names a missing file (round 51). A fast PTVB test (walk, checks, merge, hash); statistics from search's text, comics, the live region; round 51's effects and Markdown cases; the fixture names voices.bin. Not covered: L-506, a recount after an edit. | `COMMIT51` |
-| D-51 | E-51 and README describe the old statistics; the voices.json comment documents an ignored value (round 51). README and E-51 describe the statistics as they are; the voices.json comment says the file values aren't read. | `COMMIT51` |
+| H-117 | A media query changing inside the page paints it once before its check, put off to the next frame: 185 s (round 51, regression). Checked at once in the frame's own resize and media-query listeners, once a task; the reader's relayout still before the next frame. | `6bd668a` |
+| H-118 | Chained small blurs each count a quarter pass, unscaled by CSS transforms: 23 s, over 200 s scaled (round 51, regression). Only the first small blur in a filter is cheap; CSS blur radii and spreads scaled by the element's drawn size over its own. | `6bd668a` |
+| H-119 | Markdown: `<!--` in an attribute is stripped as a comment from the run count: 25 s (round 51, regression). Comments not stripped; only a block that is a comment alone is free. | `6bd668a` |
+| H-120 | Markdown: a link definition parts a run of bare HTML blocks: over 400 s (round 51). Link and note definitions don't part a run. | `6bd668a` |
+| H-121 | Markdown: ordinary paragraphs between MathML paragraphs part the run: 21.5 s (round 51). MathML counted over the whole document; past the limit, the blocks holding the most shown as text. | `6bd668a` |
+| M-257 | Markdown: separate wrapped HTML blocks are summed; an ordinary poem of `<p>` stanzas is all plain text (round 51, regression). A block that is one block element, opened first and closed last (attribute values read; no comment, CDATA or raw text), is counted on its own; bare blocks together; one note per run. | `6bd668a` |
+| M-258 | A box spanning more than 50 screens loses its effects (a long section's shadow): round 51, regression. Charged on every screen it spans, never set off for its length. | `6bd668a` |
+| M-259 | Pocket: a site voice with a bad tensor breaks every voice, built-in ones too (round 51). Every record checked as the engine reads it (type, length, shape); a damaged file leaves the site's voices out. | `6bd668a` |
+| M-260 | Pocket: a site record named like a built-in voice replaces it, cached under its key; unlisted records added (round 51). Only records named site:<id> for listed voices, each once, none named like a built-in voice. | `6bd668a` |
+| M-261 | Pocket: on plain HTTP `caches` is undefined and Pocket fails to load when the site has voices (round 51). Cache Storage used only where it exists. | `6bd668a` |
+| L-504 | Any backslash in a page's CSS runs the full effect count (round 51). Backslashes inside quoted strings ignored. | `6bd668a` |
+| L-505 | Pocket: French with no matching site record loads with no voices (round 51). A file holding none of the listed voices counts as unreadable: French says so instead of loading. | `6bd668a` |
+| L-506 | Pocket: `pocketEntry()` read after awaits, for the book open then, not the bundle loading (round 51). The bundle's entry looked up by the bundle loading. | `6bd668a` |
+| L-507 | Pocket: no size or count cap on the site's voices file (round 51). At most 64 MB and 1,000 voices. | `6bd668a` |
+| L-508 | Pocket: the site voices' version can repeat for a re-saved file of the same size (round 51). The bytes' hash when the server gives no ETag or Last-Modified. | `6bd668a` |
+| L-509 | Statistics: the result isn't announced; an older count can clear `aria-busy` (round 51). The live region back, busy while counting; cleared only by the latest count. | `6bd668a` |
+| L-510 | Statistics: "about under 1 min", "(1 words)", "100%" with words-free sections left (round 51). "under 1 min" alone; percentages rounded down, "all read" when nothing is left; plural words. | `6bd668a` |
+| L-511 | Statistics and search: `display:none` spelt with other spacing is counted (round 51). display: none read from the parsed style, however written. | `6bd668a` |
+| T-75 | E-52's test only with SLOW=1; statistics test gaps; the voices fixture names a missing file (round 51). A fast PTVB test (walk, checks, merge, hash); statistics from search's text, comics, the live region; round 51's effects and Markdown cases; the fixture names voices.bin. Not covered: L-506, a recount after an edit. | `6bd668a` |
+| D-51 | E-51 and README describe the old statistics; the voices.json comment documents an ignored value (round 51). README and E-51 describe the statistics as they are; the voices.json comment says the file values aren't read. | `6bd668a` |
 | H-111 | CSS-escaped property names get past the no-effects skip: the page isn't counted (21 to 45 s): round 50. Never skipped when its styles hold a backslash. | `de0a192` |
 | H-112 | An escaped inline `\61nimation` outranks the blanket rule: frozen (round 50). Animations and transitions removed from every style attribute, as the browser parsed it. | `de0a192` |
 | H-113 | SMIL animations of size or transform grow filtered shapes after the count: frozen (round 50). Every SVG animation element removed (set, animate, animateTransform, animateMotion, animateColor, discard). | `de0a192` |
