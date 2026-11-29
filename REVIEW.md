@@ -1399,7 +1399,7 @@ From all reviews so far, with the commits that fixed them. An item left as it is
 
 | ID | Title | Fixed in |
 |---|---|---|
-| H-117 | A media query changing inside the page paints it once before its check, put off to the next frame: 185 s (round 51, regression). Checked at once in the frame's own resize and media-query listeners, once a task; the reader's relayout still before the next frame. | `6bd668a` |
+| H-117 | A media query changing inside the page paints it once before its check, put off to the next frame: 185 s (round 51, regression). The page's media queries held at their values when counted (each set to all or not all), set again and counted at once in the frame's own listeners; listening alone still let Chromium draw the change first. | `6bd668a` |
 | H-118 | Chained small blurs each count a quarter pass, unscaled by CSS transforms: 23 s, over 200 s scaled (round 51, regression). Only the first small blur in a filter is cheap; CSS blur radii and spreads scaled by the element's drawn size over its own. | `6bd668a` |
 | H-119 | Markdown: `<!--` in an attribute is stripped as a comment from the run count: 25 s (round 51, regression). Comments not stripped; only a block that is a comment alone is free. | `6bd668a` |
 | H-120 | Markdown: a link definition parts a run of bare HTML blocks: over 400 s (round 51). Link and note definitions don't part a run. | `6bd668a` |

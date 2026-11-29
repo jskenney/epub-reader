@@ -846,7 +846,7 @@ test('statistics: "Read so far" follows the page and says "all read" at the end;
   const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#statsList dt')].map(dt => [dt.textContent, dt.nextElementSibling.textContent])));
   assert.equal(got.Unpacked, undefined);
   assert.match(got.Sections, /words on average\)$/);
-  assert.equal(await page.getAttribute('#statsList', 'aria-live'), null);
+  assert.equal(await page.getAttribute('#statsList', 'aria-live'), 'polite');
   assert.equal(await page.getAttribute('#statsList', 'aria-busy'), 'false');
   const left = () => page.evaluate(() => document.querySelector('#statsLeft')?.textContent);
   const first = await left();
@@ -869,7 +869,7 @@ test('a media query turning effects on inside the page, chained small blurs, and
     await h.openReader(page, `${h.READER}?book=books/fx51-${k}.html`);
     assert.ok(await h.waitFor(async () => /After the effects|Paragraph 0/.test(await frameText(page)), 20000), `${k}: opened`);
     if (k === 'fc') { await page.emulateMedia({ forcedColors: 'active' }); }
-    const ms = await paintMs(page);
+    const ms = await paintMs(page).catch(e => { throw new Error(`${k}: ${e.message.split('\n')[0]}`); });
     assert.ok(ms < 5000, `${k}: painted in ${ms} ms`);
     if (k === 'tall') assert.equal(await h.inFrame(page, doc => doc.querySelectorAll('[data-spine-fx-off]').length), 0, 'the shadow kept');
     if (k === 'quote') assert.equal(await h.inFrame(page, doc => doc.__fxNone), true, 'skipped as a page with no effects');
