@@ -1989,6 +1989,20 @@ def main():
     for k, v in fx52.items():
         (books / f"fx52-{k}.html").write_text(f"<!doctype html><html><head><title>Effects {k}</title></head><body><h1>Effects {k}</h1>{v}<p>After the effects.</p></body></html>")
     (books / "stats-hidden-pic.html").write_text('<!doctype html><html><head><title>Hidden pictures</title></head><body><p>one two</p><svg style="display:none"><rect width="1" height="1"/></svg><div hidden><img alt="" src="slow50.png"></div><img alt="" src="slow50.png"></body></html>')
+    # Round 53 (the firmer cap). (H-129) effects behind details[open] and @scope (:hover); (H-130) a popover; (H-131)
+    # glyphs overflowing a zero-height box with an SVG filter; (H-132) ::selection text shadows; (M-263) link colours in
+    # a list with :hover kept.
+    svgf20 = f'<svg {SV} width="0" height="0" style="position:absolute"><filter id="f20">' + '<feGaussianBlur stdDeviation="30"/>' * 20 + '</filter></svg>'
+    fx53 = {
+        "open": f'<style>details[open] ~ .d{{{blur20}}} .d{{width:900px;height:600px;background:teal}}</style><details><summary>More</summary>x</details>' + '<div class="d"></div>' * 50,
+        "scope": f'<style>@scope (html:hover){{.d{{{blur20}}}}} .d{{width:900px;height:600px;background:teal}}</style>' + '<div class="d"></div>' * 50,
+        "popover": f'{svgf20}<button popovertarget="pp">Open</button><div popover id="pp">' + '<div style="width:900px;height:600px;background:teal;filter:url(#f20)"></div>' * 50 + '</div>',
+        "glyphs": f'{svgf20}' + '<div style="height:0;line-height:0;font-size:500px;filter:url(#f20)">&#9608;&#9608;</div>' * 20,
+        "selection": '<style>::selection{text-shadow:' + ','.join(['0 0 100px red'] * 200) + '}</style><p id="sel">' + 'zebra words in a row ' * 300 + '</p>',
+        "links": '<style>a:link, a:visited, a:hover, a:active{color:rgb(0,128,0)} p.x, p.x:hover{color:rgb(200,0,0)}</style><p class="x">Red <a href="#top">green link</a></p>',
+    }
+    for k, v in fx53.items():
+        (books / f"fx53-{k}.html").write_text(f"<!doctype html><html><head><title>Effects {k}</title></head><body><h1 id=\"top\">Effects {k}</h1>{v}<p>After the effects.</p></body></html>")
     print(f"Built {SITE}")
 
 

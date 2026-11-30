@@ -409,10 +409,6 @@ site as the reader.
   language, fixed or reflowable layout, reading direction, and package
   details. Fields the book doesn't provide are left out. A collapsible
   Description under the title shows the book's blurb as plain text.
-- Pages whose visual effects (filters, shadows, masks) would take too long to
-  draw show without them. To keep that check sound, a book's animations, its
-  styles for :hover, :focus and similar states, container queries and
-  `light-dark()` colours are removed; its other styling stays.
   Statistics under it (I opens it): the file's size and its size unpacked,
   words (divided as the book's language divides them, so Chinese, Japanese
   and Thai count right), characters, pictures, sections and the longest one,
@@ -422,6 +418,11 @@ site as the reader.
   if a search has gathered it), and again after an edit; text the page's own
   style hides isn't counted. "Unpacked" is shown for EPUBs and other archives
   only, and comics show only their sizes (their pages are in the details).
+- Pages whose visual effects (filters, shadows, masks) would take too long to
+  draw show without them. To keep that check sound, a book's animations, its
+  styles for :hover, :focus and similar states, container queries,
+  `light-dark()` colours, selection shadows and popovers are removed, and at
+  most 1,000 elements on a page keep an SVG filter; its other styling stays.
 - Read aloud with the device's voices (the speaker button, or R). Reading
   starts at your text selection if there is one, otherwise at the first word
   on the current page; while the read-aloud bar is open, clicking any word

@@ -741,7 +741,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
   <form id="setForm" method="dialog">
     <h2 id="setTitle">Settings</h2>
     <!-- (Written by tools/stamp-version.py: the date and time it was stamped, in UTC.) -->
-    <p class="set-version">Version <span id="setVer">20261129.0350</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
+    <p class="set-version">Version <span id="setVer">20261130.0231</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
     <div class="set-body">
       <fieldset class="set-group"><legend>Theme</legend>
         <div class="set-themes">
@@ -2075,12 +2075,14 @@ onmessage = e => {
     // values are read as the browser reads them; a comment, CDATA or raw text (textarea, style and the like), which could
     // hide its closing tag, counts it as bare. Only a block that is a comment alone is free: "<!--" in an attribute isn't
     // one (H-119).)
+    const VOID_TAGS = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
     const BLOCK_TAGS = /^(?:address|article|aside|blockquote|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hgroup|li|main|nav|ol|p|pre|section|table|ul)$/i;
     // (Round 52, bluntly: only in a document with no style sheet, and only a block whose opening tag has no attribute but
     // class, title, lang, dir or align: styled display:contents, inline or hidden, a "closed" block was laid out with the
     // rest, and a <p hidden> parted runs that were one (H-123).)
     const styled = /<style\\b/i.test(e.data.md);
-    const plainOpen = tag => !/\\s(?!(?:class|title|lang|dir|align)\\s*=)[^\\s=>\\/]+/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""').replace(/^<[a-z0-9]+|\\/?>$/gi, ''));
+    // (An attribute's name after a space, a slash or a quote: class=""style=… has a style: round 53 review, H-133.)
+    const plainOpen = tag => !/(?:^|[\\s\\/"'])(?!(?:class|title|lang|dir|align)\\s*=)[^\\s=>\\/"']+/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""').replace(/^<[a-z0-9]+|\\/?>$/gi, ''));
     const closedBlock = text => {
       const t = text.trim(), m = /^<([a-z][a-z0-9]*)[\\s>\\/]/i.exec(t);
       if (styled || !m || !BLOCK_TAGS.test(m[1]) || /<!--|<!\\[CDATA\\[|<(?:textarea|script|style|title|xmp|plaintext|noscript|iframe|noembed|noframes|template)\\b/i.test(t)) return false;
@@ -2088,7 +2090,12 @@ onmessage = e => {
       if (!head || !plainOpen(head[0])) return false;
       const tags = t.replace(/<([a-z][a-z0-9-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/gi, '<$1>'), tag = m[1].toLowerCase();
       const opens = (tags.match(new RegExp('<' + tag + '>', 'gi')) || []).length, closes = (tags.match(new RegExp('</' + tag + '\\\\s*>', 'gi')) || []).length;
-      return opens > 0 && opens === closes && new RegExp('</' + tag + '\\\\s*>$', 'i').test(tags);
+      if (!(opens > 0 && opens === closes && new RegExp('</' + tag + '\\\\s*>$', 'i').test(tags))) return false;
+      // (Every element in it opened and closed as often: an unclosed table in a closed <div> made the "closed" <form>s
+      // after it one run (round 53 review, H-134).)
+      const net = new Map();
+      for (const m of tags.matchAll(/<(\\/?)([a-z][a-z0-9-]*)/gi)) { const n = m[2].toLowerCase(); if (VOID_TAGS.test(n)) continue; net.set(n, (net.get(n) || 0) + (m[1] ? -1 : 1)); }
+      return [...net.values()].every(v => v === 0);
     };
     const commentOnly = text => {
       const t = text.trim();
@@ -2098,6 +2105,13 @@ onmessage = e => {
       else { const m = /--!?>/.exec(t.slice(4)); if (!m) return true; end = 4 + m.index + m[0].length; }
       return !t.slice(end).trim();
     };
+    // (A table, select, svg, math, form or template left open by any block so far: no block after it is laid out on its own.)
+    let fosterOpen = false;
+    const fosterNet = new Map();   // (comments not left out: a "<!--" in an attribute would hide a <table>)
+    const fosterSeen = text => {
+      for (const m of text.matchAll(/<(\\/?)(table|select|svg|math|form|template)\\b/gi)) { const n = m[2].toLowerCase(); fosterNet.set(n, Math.max(0, (fosterNet.get(n) || 0) + (m[1] ? -1 : 1))); }
+      fosterOpen = fosterOpen || [...fosterNet.values()].some(v => v > 0);
+    };
     const blockCost = text => commentOnly(text) ? [0, 0] : [(text.match(/<\\/?w?br\\b/gi) || []).length, (text.match(/<[a-z]/gi) || []).length];
     const over = ([br, tags]) => br > ${MD_BLOCK_BREAKS} * 4 || tags > ${MD_BLOCK_PIECES} + 5000;
     const quiet = t => t.type === 'space' || t.type === 'def' || t.type === 'footnoteDef';
@@ -2105,9 +2119,10 @@ onmessage = e => {
       for (let i = 0; i < (list || []).length;) {
         const t = list[i];
         if (t.type !== 'html') { i++; continue; }
-        if (closedBlock(t.text || '')) { if (over(blockCost(t.text || ''))) { list[i] = plain(t); plainBlocks = true; } i++; continue; }
+        fosterSeen(t.text || '');
+        if (!fosterOpen && closedBlock(t.text || '')) { if (over(blockCost(t.text || ''))) { list[i] = plain(t); plainBlocks = true; } i++; continue; }
         let j = i, br = 0, tags = 0;
-        for (; j < list.length && (quiet(list[j]) || (list[j].type === 'html' && !closedBlock(list[j].text || ''))); j++) if (list[j].type === 'html') { const c = blockCost(list[j].text || ''); br += c[0]; tags += c[1]; }
+        for (; j < list.length && (quiet(list[j]) || (list[j].type === 'html' && (j === i || !(fosterSeen(list[j].text || ''), !fosterOpen && closedBlock(list[j].text || ''))))); j++) if (list[j].type === 'html') { const c = blockCost(list[j].text || ''); br += c[0]; tags += c[1]; }
         if (over([br, tags])) { let first = true; for (let k = i; k < j; k++) if (list[k].type === 'html') { list[k] = plain(list[k], first); first = false; } plainBlocks = true; }   // (one note for the run: M-257)
         i = j;
       }
@@ -3343,10 +3358,15 @@ const FX_LATER = /:(hover|active|focus|focus-within|focus-visible|target|target-
 // change brought container queries or larger areas on unchecked (H-125). Container queries are removed, and values
 // using light-dark(), which follow the system's colour scheme past the held media queries (H-126). A book loses its
 // hover styling, container-query layouts and light-dark() colours; its ordinary styles stay.)
-const FX_GONE_VALUE = /light-dark\(/i;
+const FX_GONE_VALUE = /light-dark\(|base-select/i;
 // (States that change as the reader reads: their rules go whole. :link, :visited and states of form fields that don't
 // change by themselves keep their rules, only their effects removed, so links keep their colours.)
-const FX_LATER_WHOLE = /:(hover|active|focus|focus-within|focus-visible|target|target-within|checked|indeterminate|valid|invalid|user-valid|user-invalid|placeholder-shown|autofill|playing|paused|open|popover-open|modal|fullscreen|in-range|out-of-range|state)\b/i;
+const FX_LATER_WHOLE = /:(hover|active|focus|focus-within|focus-visible|target|target-within|target-current|checked|indeterminate|valid|invalid|user-valid|user-invalid|placeholder-shown|autofill|playing|paused|open|popover-open|modal|fullscreen|in-range|out-of-range|state|interest-source|interest-target|active-view-transition|picker|selection|target-text|search-text|spelling-error|grammar-error|highlight)\b|\[\s*open\b/i;
+// (Round 53: tested on a rule's whole prelude, quoted values left out (a state named in [title=":focus"] isn't one:
+// L-517), so @scope (:hover) goes too (H-129); in a list, only the parts naming a state go, so a:link, a:hover keeps
+// a:link (M-263). base-select's picker goes with the values (H-130).)
+const fxPrelude = r => (r.cssText || '').slice(0, Math.max(0, (r.cssText || '').indexOf('{'))).replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
+const fxSplitList = sel => { const out = []; let depth = 0, at = 0; for (let i = 0; i <= sel.length; i++) { const c = sel[i]; if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--; else if (i === sel.length || (c === ',' && !depth)) { out.push(sel.slice(at, i).trim()); at = i + 1; } } return out.filter(Boolean); };
 function svgStillEffects(doc){
   // (Animations and transitions in style attributes too, which the reader's blanket rule might not outrank: round 49
   // review, H-103.)
@@ -3368,8 +3388,12 @@ function svgStillEffects(doc){
       for (let k = rules.length - 1; k >= 0; k--) {
         const r = rules[k];
         // (Whole: a :hover rule, a container query: H-125, H-126.)
-        if ((typeof CSSContainerRule !== 'undefined' && r instanceof CSSContainerRule) || (r.selectorText != null && FX_LATER_WHOLE.test(r.selectorText))) {
-          try { (r.parentRule || r.parentStyleSheet).deleteRule(k); changed = true; continue; } catch {}
+        // (Only a style rule's or a scope's prelude: @media (hover:hover) asks about the device, which is held, not a state.)
+        const head = r.selectorText != null || (typeof CSSScopeRule !== 'undefined' && r instanceof CSSScopeRule) ? fxPrelude(r) : '';
+        if ((typeof CSSContainerRule !== 'undefined' && r instanceof CSSContainerRule) || FX_LATER_WHOLE.test(head)) {
+          const keep = r.selectorText != null ? fxSplitList(r.selectorText).filter(p => !FX_LATER_WHOLE.test(p.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""'))) : [];
+          if (keep.length && !(typeof CSSContainerRule !== 'undefined' && r instanceof CSSContainerRule)) { try { r.selectorText = keep.join(', '); changed = true; } catch {} }
+          else { try { (r.parentRule || r.parentStyleSheet).deleteRule(k); changed = true; continue; } catch {} }
         }
         if (r.style) for (let i = r.style.length - 1; i >= 0; i--) if (FX_GONE_VALUE.test(r.style.getPropertyValue(r.style[i]))) { r.style.removeProperty(r.style[i]); changed = true; }
         const here = later || r instanceof CSSKeyframesRule || (r.selectorText != null && FX_LATER.test(r.selectorText));
@@ -3381,7 +3405,8 @@ function svgStillEffects(doc){
       }
     };
     walk(sheet.cssRules, false);
-    if (changed) st.textContent = [...sheet.cssRules].map(r => r.cssText).join('\n');
+    // (Its @import rules, which a constructed sheet drops, kept ahead of the rest: L-517.)
+    if (changed) st.textContent = [...(text.match(/@import\s[^;]*;/gi) || []), ...[...sheet.cssRules].map(r => r.cssText)].join('\n');
   }
 }
 // An SVG picture: no nesting, nothing later; and its effects set off altogether when they could draw too much, counted
@@ -3599,7 +3624,12 @@ function pageEffectCap(doc, where){
     const svgF = svgPasses(cs.filter), f = fxCssPasses(cs.filter, kx) + svgF + fxCssPasses(cs.backdropFilter, kx) + fxCssPasses(cs.webkitBackdropFilter, kx);
     const [bs, reach] = fxShadowPasses(cs.boxShadow), [ts, treach] = fxShadowPasses(cs.textShadow);
     // (An SVG filter draws within its region, which it sets: by default a tenth more than the element on each side.)
-    if (f) { passes += f; pix += f * Math.max(svgF ? region : 0, areaOf(el, fxCssSpread(cs.filter, kx))); }
+    // (Round 53, your decision, firmly: an SVG filter on an HTML element, or on anything not drawn when counted, is
+    // charged a full screen for each pass, whatever its box: its ink can overflow the box (H-131), and what is hidden now
+    // can be shown later (H-130). On a drawn SVG shape, its region, which clips what it draws.)
+    const unseen = q => !q.width && !q.height;
+    const svgArea = svgF ? (el.namespaceURI !== SVG_NS_ || unseen(el.getBoundingClientRect()) ? screen : region) : 0;
+    if (f) { passes += f; pix += svgF * svgArea + (f - svgF) * areaOf(el, fxCssSpread(cs.filter, kx)); }
     if (bs > 1 || reach > 8) pix += bs * areaOf(el, reach);
     if (ts > 1 || treach > 8) pix += ts * areaOf(el, treach);
     if (pix) grow = Math.max(grow, fxCssSpread(cs.filter, kx), fxCssSpread(cs.backdropFilter, kx), reach, treach);
@@ -3621,7 +3651,7 @@ function pageEffectCap(doc, where){
     if (el.localName === 'img') shows.push(el.currentSrc || el.src || '');
     if (/^(image|feImage)$/.test(el.localName) && el.namespaceURI === SVG_NS_) shows.push(el.getAttribute('href') || el.getAttribute('xlink:href') || '');
     for (const u of shows) { const p = picture(u); if (p) { draw += p.draws; if (p.passes) pix += p.passes * areaOf(el); } }
-    if (draw || pix || other) costs.set(el, { draw, pix, passes, other, grow });
+    if (draw || pix || other) costs.set(el, { draw, pix, passes, other, grow, svgf: svgF > 0 });
   }
   // (A <use>: the effects inside what it shows, each time, its filters at the <use>'s own size: H-104.)
   const useMemo = new Map(), busy = new Set();
@@ -3650,13 +3680,15 @@ function pageEffectCap(doc, where){
     offSvgs.add(r);
     for (const e of [r, ...r.getElementsByTagName('*')]) if (costs.has(e) && !e.hasAttribute('data-spine-fx-off')) { fxElementOff(e, win, picture, urls); off++; }
   };
+  // (And at most FX_SVG_FILTERED elements with an SVG filter on a page, whatever they cost: round 53, your decision.)
+  let svgFiltered = 0;
   for (const el of all) {
     if (unrendered.has(el) || el.hasAttribute('data-spine-fx-off')) continue;
     const c = { ...(costs.get(el) || { draw: 0, pix: 0, other: false }) };
     if (el.localName === 'use') { const t = local(el.getAttribute('href') || el.getAttribute('xlink:href') || ''); if (t && !t.contains(el)) { const x = inside(t); c.draw += x.draw; if (x.passes) c.pix += x.passes * areaOf(el); } }
     if (!c.draw && !c.pix && !c.other) continue;
     const ks = bucketsOf(el, c.grow || 0), ss = (ks || []).map(k => spent.get(k) || { draws: 0, pixels: 0 });
-    if (c.other || !ks || ss.some(s => s.draws + c.draw > SVG_DRAWS || s.pixels + c.pix > limit)) { fxElementOff(el, win, picture, urls); off++; svgOff(el); }
+    if ((c.svgf && ++svgFiltered > FX_SVG_FILTERED) || c.other || !ks || ss.some(s => s.draws + c.draw > SVG_DRAWS || s.pixels + c.pix > limit)) { fxElementOff(el, win, picture, urls); off++; svgOff(el); }
     else ks.forEach((k, i) => { ss[i].draws += c.draw; ss[i].pixels += c.pix; spent.set(k, ss[i]); });
   }
   if (off) {
@@ -3670,6 +3702,7 @@ function pageEffectCap(doc, where){
     console.warn(`${where}: effects on ${off} element${off > 1 ? 's' : ''} aren't shown: the page would take too long to draw`);
   }
 }
+const FX_SVG_FILTERED = 1000;
 const FX_OFF_PROPS = ['box-shadow', 'text-shadow', '-webkit-box-reflect'];
 function fxElementOff(el, win, picture, urls){
   fxOff(el);
@@ -4321,7 +4354,7 @@ const PIN_LAYER = RID.override.replace(/^spine-override/, 'spine-pins'), PAGE_X 
 // (With every page, ahead of the book's own layers, so its !important rules don't outrank these: no animations or
 // transitions, which would change a page after its effects were counted, and no effects on ::before and ::after, which
 // aren't counted: round 49 review, H-102, H-103.)
-const FX_BLANKET = '*,*::before,*::after,*::marker{animation:none!important;transition:none!important}\n*::before,*::after{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important}';
+const FX_BLANKET = '*,*::before,*::after,*::marker{animation:none!important;transition:none!important}\n::selection,::target-text,::spelling-error,::grammar-error{text-shadow:none!important}\n*::before,*::after{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important}';
 const pinCss = css => `@layer ${PIN_LAYER}{\n${FX_BLANKET}\n${css}\n}`;
 // layoutOnly: the rules the pages depend on (geometry, writing mode, line height, pictures' and code's fit), for the
 // layered copy: a book's own important colours and the rest of its look stay its own (round 28 review, L-376).
@@ -4544,6 +4577,9 @@ function sanitize(doc){
     if (el.id && (el.id in EventTarget.prototype || (named && el.id in Document.prototype))) el.removeAttribute('id');
     for (const a of [...el.attributes]) {
       if (/^on/i.test(a.name)) el.removeAttribute(a.name);
+      // (Round 53, your decision, firmly: what shows content without a script, after the effect check saw it hidden
+      // (popovers, commands, interest invokers), is removed (H-130).)
+      else if (/^(popover|popovertarget|popovertargetaction|commandfor|command|interestfor)$/i.test(a.name)) el.removeAttribute(a.name);
       else if (/^(href|src|xlink:href|action|formaction)$/i.test(a.name) && /^javascript:/i.test(urlText(a.value))) el.removeAttribute(a.name);
       // (MathML elements with href are links in Firefox, which the reader's link handling doesn't cover: REVIEW.md
       // L-138. Books don't need them; a link around a formula uses <a>.)
@@ -6090,6 +6126,9 @@ function sectionName(i){
 async function renderStats(){
   const list = $('#statsList'), b = book;
   if (!list || !b) return;
+  // (Another book's result cleared at once (round 53 review, L-518); the same result not said again when the panel
+  // reopens (L-520).)
+  if (list._statsBook !== b) { list._statsBook = b; $('#statsSay').textContent = ''; }
   const put = rows => list.replaceChildren(...rows.filter(([, v]) => v != null && v !== '').flatMap(([k, v, id]) => {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = k; dd.textContent = v; if (id) dd.id = id;
@@ -6122,7 +6161,8 @@ async function renderStats(){
     ['Printed', words ? `about ${plural(Math.max(1, Math.round(words / PRINT_WORDS)), 'page').replace(/^\d+/, n => Number(n).toLocaleString())}` : null],
     ['Reading time', words ? aboutMinutes(words / READ_WPM) : null],
     ['Read so far', statsLeftText(per), 'statsLeft']]);
-  if (list._statsRun === run) $('#statsSay').textContent = `Statistics: ${plural(words, 'word').replace(/^\d+/, n => Number(n).toLocaleString())}, reading time ${aboutMinutes(words / READ_WPM)}.`;
+  const say = `Statistics: ${plural(words, 'word').replace(/^\d+/, n => Number(n).toLocaleString())}, reading time ${aboutMinutes(words / READ_WPM)}.`;
+  if (list._statsRun === run && $('#statsSay').textContent !== say) $('#statsSay').textContent = say;
 }
 const tocIsOpen = () => narrow.matches ? $('#toc').classList.contains('open') : !$('#toc').classList.contains('collapsed');
 // C and the Contents button: on a wide screen, the choice is kept (SHOW_CONTENTS); on a narrow one, where the
@@ -7582,16 +7622,18 @@ function ptvbRecords(buf){
       at = a;
       out.push({ name, start, end: at, bad });
     }
-  } catch (e) { if (e instanceof RangeError) throw new Error('a PTVB1 file cut short'); throw e; }
+  } catch (e) { if (!(e instanceof RangeError)) throw e; out.cut = true; }   // (the whole records before a cut kept: round 53 review, L-519)
   return out;
 }
 // (A file every record of which the engine can read: a bundle's own; any damaged record, it would fail on.)
-const ptvbNames = buf => ptvbRecords(buf).map(r => { if (r.bad) throw new Error(r.bad); return r.name; });
+const ptvbNames = buf => { const recs = ptvbRecords(buf); if (recs.cut) throw new Error('a PTVB1 file cut short'); return recs.map(r => { if (r.bad) throw new Error(r.bad); return r.name; }); };
 // (The site's records for the voices it lists, each once, none named like the bundle's own: M-260; and the merged file.)
 function ptvbMerge(own, site, listed){
   if (own) ptvbNames(own);
   const ownRecs = own ? ptvbRecords(own) : [], ownNames = new Set(ownRecs.map(r => r.name)), seen = new Set(), keep = [];
-  for (const r of ptvbRecords(site)) if (r.bad) console.warn(`Pocket TTS: a site voice left out: ${r.bad}`); else if (listed.has(r.name) && !ownNames.has(r.name) && !seen.has(r.name)) { seen.add(r.name); keep.push(r); }
+  const siteRecs = ptvbRecords(site);
+  if (siteRecs.cut) console.warn('Pocket TTS: the site\'s voices file is cut short; the voices before the cut are kept');
+  for (const r of siteRecs) if (r.bad) console.warn(`Pocket TTS: a site voice left out: ${r.bad}`); else if (listed.has(r.name) && !ownNames.has(r.name) && !seen.has(r.name)) { seen.add(r.name); keep.push(r); }
   const head = new Uint8Array(9);
   head.set(new TextEncoder().encode('PTVB1')); new DataView(head.buffer).setUint32(5, ownRecs.length + keep.length, true);
   return { parts: [head, own ? new Uint8Array(own, 9, (ownRecs.at(-1)?.end ?? 9) - 9) : new Uint8Array(0), ...keep.map(r => new Uint8Array(site, r.start, r.end - r.start))], names: keep.map(r => r.name) };
