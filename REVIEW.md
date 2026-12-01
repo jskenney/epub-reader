@@ -1298,9 +1298,31 @@ below:
   separates fixed from unfixed; L-518, L-520 and a cut merge through the engine's parser have no test (T-78). T-77 is
   listed fixed with part of it open; a cut in the first site record also warns "none of the voices" (D-53).
 
+### Speed review (after round 54)
+
+Your report that pages load slower, measured in Chromium on two generated books: a novel of 30 chapters with ordinary
+markup, and one marked up as many commercial EPUBs are (a span every few words, 12,000 elements a chapter).
+
+| | Before the effect work (`9238746`) | Round 54 (`c795bed`) | Now |
+|---|---|---|---|
+| Novel: open / chapter | 277 / 29 ms | 287 / 36 ms | 284 / 34 ms |
+| Heavy: open / chapter | 442 / 284 ms | 863 / 652 ms | 679 / 455 ms |
+
+Where the time went, and what changed:
+- The effect check read every element's computed style (250 ms on a heavy chapter). It now reads the page's own rules
+  as the browser parsed them (escapes resolved, so H-111 and H-122 hold without forcing the full count on any
+  backslash), and only the elements that rules setting an effect match, those whose style sets one, and SVG; every
+  element only for nested or scoped rules or a picture with effects. Shadows that cost nothing as written aren't read.
+- The blanket rule for every element's ::before and ::after (round 49) made the browser style each element's pseudo-
+  elements: 400 ms on a heavy chapter. The blanket now only turns off animations; effects, shadows and animations are
+  removed from a book's own pseudo-element rules instead (covering H-135 too).
+- What remains (about 170 ms on a heavy chapter, nothing on an ordinary one) is by design: a chapter is shown once it
+  has loaded and been checked, where before its text showed as it was read, before it was laid out in pages.
+- Large Markdown opens in about 860 ms against 580 ms before the Markdown caps (2 MB document): not yet looked at.
+
 ## Summary
 
-Round 34 was a full review at `a955cc8`, after E-46 to E-48. Its High and Medium items are fixed (`e50e041`, `62de5b1`; see Resolved), and rounds 35 and 36 reviewed the fixes. L-431 to L-442 are fixed too (round 37), and the tests and docs items (round 38). E-49 (Refresh) is built. Round 39, a full review after it: its findings are fixed, the last ones by your decisions. E-50 (Reverb-TTS) is built, off by default. Round 40, a full review after it, found two High items (hostile Markdown and SVG that freeze the tab), five Medium (a crashing picture, Reverb's codec and engine licences, custom voices' pace, site voices' versions), eleven Low, four tests and six docs items: all fixed but T-68. Round 41, a review of those fixes, found three High items (bypasses of H-59 and H-60), seven Medium (M-218 to M-224) and seven Low (L-463 to L-469): fixed. Round 42, a review of those, found more ways round the same defences (H-64 to H-67, M-225 to M-228, L-470 to L-474): fixed by a sturdier approach, your decision (see Round 42). Round 43, a review of that, found regressions and ways round (fixed) and five items left open; round 44 fixed H-70, H-71 and M-233, leaving H-73 and L-475; round 45, a review of those fixes, found H-75 to H-77, M-235 to M-238 and L-477: fixed. Round 46, a review of those, found H-78 to H-85, M-239, M-240, L-478 to L-480, T-70 and D-48: fixed. Round 47, a review of those, found H-86 to H-92, M-241 to M-245, L-481 to L-484 and T-71: fixed. Round 48, a review of those, found H-93 to H-99, M-246 to M-249, L-485 to L-487 and T-72: fixed by blunt limits, your decision. Round 49, a review of those, found H-100 to H-110, M-250 to M-252, L-488 to L-491, T-73 and D-49: fixed. Round 50, a review of those and of E-51, found H-111 to H-116, M-253 to M-256, L-492 to L-503, T-74 and D-50: fixed. Round 51, a review of those and of E-52, found H-117 to H-121, M-257 to M-261, L-504 to L-511, T-75 and D-51: fixed. Round 52, a review of those, found H-122 to H-128, M-262, L-512 to L-516 and T-76: fixed, the effects by a blunter approach, your decision. Round 53, a review of those, found H-129 to H-134, M-263, L-517 to L-520, T-77 and D-52: fixed, the effects by a firmer cap, your decision. Round 54, a review of that, found H-135 to H-139, L-521, L-522, T-78 and D-53: open. Open (below): those, T-68, T-69,
+Round 34 was a full review at `a955cc8`, after E-46 to E-48. Its High and Medium items are fixed (`e50e041`, `62de5b1`; see Resolved), and rounds 35 and 36 reviewed the fixes. L-431 to L-442 are fixed too (round 37), and the tests and docs items (round 38). E-49 (Refresh) is built. Round 39, a full review after it: its findings are fixed, the last ones by your decisions. E-50 (Reverb-TTS) is built, off by default. Round 40, a full review after it, found two High items (hostile Markdown and SVG that freeze the tab), five Medium (a crashing picture, Reverb's codec and engine licences, custom voices' pace, site voices' versions), eleven Low, four tests and six docs items: all fixed but T-68. Round 41, a review of those fixes, found three High items (bypasses of H-59 and H-60), seven Medium (M-218 to M-224) and seven Low (L-463 to L-469): fixed. Round 42, a review of those, found more ways round the same defences (H-64 to H-67, M-225 to M-228, L-470 to L-474): fixed by a sturdier approach, your decision (see Round 42). Round 43, a review of that, found regressions and ways round (fixed) and five items left open; round 44 fixed H-70, H-71 and M-233, leaving H-73 and L-475; round 45, a review of those fixes, found H-75 to H-77, M-235 to M-238 and L-477: fixed. Round 46, a review of those, found H-78 to H-85, M-239, M-240, L-478 to L-480, T-70 and D-48: fixed. Round 47, a review of those, found H-86 to H-92, M-241 to M-245, L-481 to L-484 and T-71: fixed. Round 48, a review of those, found H-93 to H-99, M-246 to M-249, L-485 to L-487 and T-72: fixed by blunt limits, your decision. Round 49, a review of those, found H-100 to H-110, M-250 to M-252, L-488 to L-491, T-73 and D-49: fixed. Round 50, a review of those and of E-51, found H-111 to H-116, M-253 to M-256, L-492 to L-503, T-74 and D-50: fixed. Round 51, a review of those and of E-52, found H-117 to H-121, M-257 to M-261, L-504 to L-511, T-75 and D-51: fixed. Round 52, a review of those, found H-122 to H-128, M-262, L-512 to L-516 and T-76: fixed, the effects by a blunter approach, your decision. Round 53, a review of those, found H-129 to H-134, M-263, L-517 to L-520, T-77 and D-52: fixed, the effects by a firmer cap, your decision. Round 54, a review of that, found H-135 to H-139, L-521, L-522, T-78 and D-53: H-135 and H-136 fixed with the speed review (pages had become slower: see Speed review), the rest open. Open (below): those, T-68, T-69,
 and the enhancements E-29, E-30, E-36, E-42 to E-45 and E-1 to E-4, E-6 to E-8, E-22 and E-25 (planned in TODO.md). L-110, T-43 and T-47 are left as they are, by your
 decision (see Resolved).
 
@@ -1310,8 +1332,6 @@ Most important first.
 
 | ID | Title | Kind |
 |---|---|---|
-| H-135 | Pseudo-elements other than ::before/::after (scroll buttons and markers, details-content, file-selector-button) are neither counted nor blanketed: 51 s (round 54). | High |
-| H-136 | A backdrop filter is charged by its bare box, without its blur's reach: 105 s (round 54). | High |
 | H-137 | A `{` in a quoted value cuts the prelude short; the state rule stays whole: 23 s (round 54). | High |
 | H-138 | `:picture-in-picture` and other parsed states aren't listed: 30.7 s (round 54). | High |
 | H-139 | Markdown: a table left open in inline HTML isn't seen by the run counting: 227 s (round 54). | High |
@@ -1480,6 +1500,8 @@ From all reviews so far, with the commits that fixed them. An item left as it is
 
 | ID | Title | Fixed in |
 |---|---|---|
+| H-135 | Pseudo-elements other than ::before/::after (scroll buttons and markers, details-content, file-selector-button) are neither counted nor blanketed: 51 s (round 54). Effects, shadows and animations removed from a book's own pseudo-element rules (speed review). | `d83988b` |
+| H-136 | A backdrop filter is charged by its bare box, without its blur's reach: 105 s (round 54). Backdrop blurs charged with their reach. | `d83988b` |
 | H-129 | States the list misses (`[open]`, `:has([open])`, `@scope (:hover)`, `:interest-source`) turn effects on after the check: over 25 s (round 53). State rules matched on their whole prelude, quoted values left out: [open], @scope, interest, selection and picker states too. | `4301ea0` |
 | H-130 | Content hidden at the check and shown without a script (popover, `command` dialog, customisable select) is charged 1 px for an SVG filter: over 30 s (round 53). Firmly, your decision: popover, popovertarget, command, commandfor and interestfor removed; an SVG filter on anything not drawn when counted is charged a full screen per pass. | `4301ea0` |
 | H-131 | An SVG filter's area leaves out ink overflowing its box: 11 s (round 53). Firmly: an SVG filter on an HTML element is charged a full screen per pass, whatever its box; at most 1,000 elements with an SVG filter on a page. | `4301ea0` |
