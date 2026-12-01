@@ -648,7 +648,7 @@ test('the Markdown worker, run as built, sends past-limit HTML blocks and paragr
   const a = src.indexOf('new Blob([await r.text(), `') + 'new Blob([await r.text(), '.length, b = src.indexOf("`], { type: 'text/javascript' }", a);
   const out = new Function('MD_BLOCK_PIECES', 'MD_BLOCK_BREAKS', 'MD_PLAIN_NOTE', 'mdParaStart', 'mdInlineMath', 'mdTokenizers', 'return ' + src.slice(a, b + 1))(20000, 500, 'Shown as plain text.', fn('mdParaStart'), fn('mdInlineMath'), fn('mdTokenizers'));
   const marked = fs.readFileSync(path.join(__dirname, '..', 'libs', 'marked.min.js'), 'utf8');
-  const run = md => { const sent = []; const ctx = { postMessage: m => sent.push(m), console }; vm.createContext(ctx); vm.runInContext(marked + '\n' + out, ctx); ctx.onmessage({ data: { md, emoji: null } }); return sent.at(-1); };
+  const run = md => { const sent = []; const ctx = { postMessage: m => sent.push(m), console }; vm.createContext(ctx); vm.runInContext(marked + '\n' + out, ctx); ctx.onmessage({ data: { md, emoji: null } }); const m = sent.at(-1); if (m?.json) m.tokens = JSON.parse(m.json); return m; };
   const brs = n => 'a<br>'.repeat(n);
   for (const [md, plain] of [
     [`<div>\n<svg>${brs(40000)}</svg>\n</div>\n`, true],
@@ -774,7 +774,7 @@ const workerRun = () => {
   const note = src.match(/const MD_PLAIN_NOTE = '([^']*)'/)[1];
   const out = new Function('MD_BLOCK_PIECES', 'MD_BLOCK_BREAKS', 'MD_PLAIN_NOTE', 'mdParaStart', 'mdInlineMath', 'mdTokenizers', 'return ' + src.slice(a, b + 1))(20000, 500, note, fn('mdParaStart'), fn('mdInlineMath'), fn('mdTokenizers'));
   const marked = fs.readFileSync(path.join(__dirname, '..', 'libs', 'marked.min.js'), 'utf8');
-  return md => { const sent = []; const ctx = { postMessage: m => sent.push(m), console, Intl }; vm.createContext(ctx); vm.runInContext(marked + '\n' + out, ctx); ctx.onmessage({ data: { md, emoji: null } }); return sent.at(-1); };
+  return md => { const sent = []; const ctx = { postMessage: m => sent.push(m), console, Intl }; vm.createContext(ctx); vm.runInContext(marked + '\n' + out, ctx); ctx.onmessage({ data: { md, emoji: null } }); const m = sent.at(-1); if (m?.json) m.tokens = JSON.parse(m.json); return m; };
 };
 test('Markdown: HTML blocks in a row are counted together; a large one is shown as its text with a note, graphemes and CJK lines kept whole; the short-document count is linear (round 50 review, H-115, H-116, M-256, L-494 to L-496)', () => {
   const run = workerRun();
