@@ -741,7 +741,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
   <form id="setForm" method="dialog">
     <h2 id="setTitle">Settings</h2>
     <!-- (Written by tools/stamp-version.py: the date and time it was stamped, in UTC.) -->
-    <p class="set-version">Version <span id="setVer">20261130.0307</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
+    <p class="set-version">Version <span id="setVer">20261201.0344</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
     <div class="set-body">
       <fieldset class="set-group"><legend>Theme</legend>
         <div class="set-themes">
@@ -3543,27 +3543,58 @@ function fxShadowPasses(v){
 // the rules can't outrank, and SVG's own animations are removed from the page before it is shown (svgStillEffects:
 // round 50 review, H-112, H-113, D-50). Its effects are counted again, once a frame, when its size or a media query its
 // styles name changes (fxWatch: M-254, L-493).
+const FX_CAND_PROPS = ['filter', 'backdrop-filter', '-webkit-backdrop-filter', 'mask', 'mask-image', '-webkit-mask', '-webkit-mask-image', '-webkit-mask-box-image', 'clip-path', 'box-shadow', 'text-shadow', '-webkit-box-reflect', 'marker', 'marker-start', 'marker-mid', 'marker-end', 'shape-outside'];
+// The elements to read, in document order, or null for every element.
+function fxCandidates(doc, heavy){
+  if (heavy.size && [...heavy.keys()].some(u => doc.documentElement.innerHTML.includes(u))) return null;
+  const own = new Set([RID.override, RID.override + '-pin', RID.base]);
+  const picked = new Set();
+  const take = (els, inherit) => { for (const e of els) { picked.add(e); if (inherit) for (const k of e.getElementsByTagName('*')) picked.add(k); } };
+  const sets = st => { let any = false, inherit = false; for (const p of FX_CAND_PROPS) { const v = st.getPropertyValue(p); if (v && v !== 'none') { any = true; if (p === 'text-shadow') inherit = true; } } if (st.getPropertyValue('filter') === 'inherit') inherit = true; return any && [inherit]; };
+  let whole = false;
+  const walk = (rules, depth) => {
+    for (const r of rules || []) {
+      if (whole || depth > 30) return;
+      const kind = r.constructor?.name;
+      if (kind === 'CSSScopeRule' || kind === 'CSSNestedDeclarations') { if (r.style ? sets(r.style) : true) whole = true; if (whole) return; }
+      if (r.style && r.selectorText != null) {
+        const hit = sets(r.style);
+        if (hit) {
+          if (r.parentRule?.constructor?.name === 'CSSStyleRule' || r.selectorText.includes('&')) { whole = true; return; }
+          const sel = r.selectorText.replace(/::?(?:before|after|marker|first-line|first-letter|placeholder|selection|backdrop|file-selector-button|details-content|checkmark|picker-icon|scroll-marker-group|scroll-marker)\b|::[a-z-]+\([^)]*\)/gi, '').trim() || '*';
+          try { take(doc.querySelectorAll(sel), hit[0]); } catch { whole = true; return; }
+        }
+      }
+      if (r.cssRules) walk(r.cssRules, depth + 1);
+      if (r.styleSheet) try { walk(r.styleSheet.cssRules, depth + 1); } catch { whole = true; }
+    }
+  };
+  for (const sh of doc.styleSheets) {
+    const node = sh.ownerNode;
+    if (node && (own.has(node.id) || node.id?.startsWith('spine-fx-'))) continue;
+    try { walk(sh.cssRules, 0); } catch { whole = true; }
+    if (whole) return null;
+  }
+  for (const e of doc.querySelectorAll('[style]')) { const hit = e.style && sets(e.style); if (hit) take([e], hit[0]); }
+  take(doc.getElementsByTagNameNS(SVG_NS_, '*'), false);
+  return [...picked].sort((a, b) => a === b ? 0 : a.compareDocumentPosition(b) & 4 ? -1 : 1);
+}
 function pageEffectCap(doc, where){
   const win = doc.defaultView;
   if (!win || !doc.documentElement) return;
   const heavy = new Map([...(book?.svgDraws || [])].filter(([, c]) => c.draws > 0 || c.passes > 0));
-  // (Nothing to count on most pages: their own styles mention no effect, and no picture with effects: M-252.)
-  if (doc.__fxNone ?? (doc.__fxNone = (() => {
-    const own = new Set([RID.override, RID.override + '-pin', RID.base]);
-    const css = [...doc.getElementsByTagName('style')].filter(e => !own.has(e.id) && !e.id.startsWith('spine-fx-')).map(e => e.textContent).join('\n') + [...doc.querySelectorAll('[style]')].map(e => e.getAttribute('style')).join('\n');
-    const html = heavy.size ? doc.documentElement.innerHTML : '';
-    // (A backslash: a property's name may be written with escapes (f\\69lter), which the browser reads and this test
-    // wouldn't: never skipped then: round 50 review, H-111.)
-    // (Any backslash at all: telling strings from comments from names, round 51's way, let a comment hide an escaped
-    // name: round 52 review, H-122; a page with content:"\\201C" is counted, which costs it some 50 ms.)
-    return !/filter|mask|clip-path|marker|shadow|backdrop|reflect|\\/i.test(css) && ![...FX_DRAWERS, 'filter'].some(n => doc.getElementsByTagNameNS(SVG_NS_, n).length)
-      && !doc.querySelector('[filter], [mask], [clip-path], [marker], [marker-start], [marker-mid], [marker-end]') && ![...heavy.keys()].some(u => html.includes(u));
-  })())) return;
-  const all = [doc.documentElement, ...doc.documentElement.getElementsByTagName('*')];
+  // (Only the elements that can have an effect are read: those the page's own rules for effects match (the rules as the
+  // browser parsed them, escapes and all), those whose style attribute sets one, and SVG; every element only when a
+  // picture with effects is shown or a rule can't be matched so (nested, @scope). Reading every element's style cost a
+  // page of 12,000 elements 250 ms at each chapter: speed review, your request.)
+  const cand = fxCandidates(doc, heavy);
+  doc.__fxNone = !!cand && !cand.length;
+  if (doc.__fxNone) return;
+  const all = cand || [doc.documentElement, ...doc.documentElement.getElementsByTagName('*')];
   const screen = Math.max(1, win.innerWidth * win.innerHeight), scroll = scrolling();
   const base = doc.URL.split('#')[0];
   const byId = new Map();
-  for (const el of all) if (el.id && !byId.has(el.id)) byId.set(el.id, el);
+  for (const el of doc.querySelectorAll('[id]')) if (!byId.has(el.id)) byId.set(el.id, el);
   const urls = v => [...(v || '').matchAll(/url\("((?:[^"\\]|\\.)*)"\)/g)].map(m => m[1]);
   const local = u => { const k = u.indexOf('#'); if (k < 0) return undefined; const head = u.slice(0, k); if (head && head !== base && head !== 'about:srcdoc') return null; let id = u.slice(k + 1); try { id = decodeURIComponent(id); } catch {} return byId.get(id); };
   const picture = u => { for (const [b, c] of heavy) if (u.startsWith(b)) return c; return null; };
@@ -4356,7 +4387,8 @@ const PIN_LAYER = RID.override.replace(/^spine-override/, 'spine-pins'), PAGE_X 
 // (With every page, ahead of the book's own layers, so its !important rules don't outrank these: no animations or
 // transitions, which would change a page after its effects were counted, and no effects on ::before and ::after, which
 // aren't counted: round 49 review, H-102, H-103.)
-const FX_BLANKET = '*,*::before,*::after,*::marker{animation:none!important;transition:none!important}\n::selection,::target-text,::spelling-error,::grammar-error{text-shadow:none!important}\n*::before,*::after{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important}';
+const FX_PSEUDO_OFF = '{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important;text-shadow:none!important}';
+const FX_BLANKET = ['::details-content', '::file-selector-button', '::placeholder', '::backdrop', '::scroll-marker', '::scroll-marker-group', '::scroll-button(*)', '::checkmark', '::picker-icon', '::first-letter', '::first-line'].map(p => `*${p}${FX_PSEUDO_OFF}`).join('\n') + '\n' + '*,*::before,*::after,*::marker{animation:none!important;transition:none!important}\n::selection,::target-text,::spelling-error,::grammar-error{text-shadow:none!important}\n*::before,*::after{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important}';
 const pinCss = css => `@layer ${PIN_LAYER}{\n${FX_BLANKET}\n${css}\n}`;
 // layoutOnly: the rules the pages depend on (geometry, writing mode, line height, pictures' and code's fit), for the
 // layered copy: a book's own important colours and the rest of its look stay its own (round 28 review, L-376).
