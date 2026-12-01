@@ -741,7 +741,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
   <form id="setForm" method="dialog">
     <h2 id="setTitle">Settings</h2>
     <!-- (Written by tools/stamp-version.py: the date and time it was stamped, in UTC.) -->
-    <p class="set-version">Version <span id="setVer">20261201.0451</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
+    <p class="set-version">Version <span id="setVer">20261201.0512</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
     <div class="set-body">
       <fieldset class="set-group"><legend>Theme</legend>
         <div class="set-themes">
@@ -3359,6 +3359,7 @@ const FX_LATER = /:(hover|active|focus|focus-within|focus-visible|target|target-
 // using light-dark(), which follow the system's colour scheme past the held media queries (H-126). A book loses its
 // hover styling, container-query layouts and light-dark() colours; its ordinary styles stay.)
 const FX_GONE_VALUE = /light-dark\(|base-select/i;
+const FX_PSEUDO_SEL = /::|:(?:before|after|first-line|first-letter)\b/i;
 // (States that change as the reader reads: their rules go whole. :link, :visited and states of form fields that don't
 // change by themselves keep their rules, only their effects removed, so links keep their colours.)
 const FX_LATER_WHOLE = /:(hover|active|focus|focus-within|focus-visible|target|target-within|target-current|checked|indeterminate|valid|invalid|user-valid|user-invalid|placeholder-shown|autofill|playing|paused|open|popover-open|modal|fullscreen|in-range|out-of-range|state|interest-source|interest-target|active-view-transition|picker|selection|target-text|search-text|spelling-error|grammar-error|highlight)\b|\[\s*open\b/i;
@@ -3398,6 +3399,12 @@ function svgStillEffects(doc){
           else { try { (r.parentRule || r.parentStyleSheet).deleteRule(k); changed = true; continue; } catch {} }
         }
         if (r.style) for (let i = r.style.length - 1; i >= 0; i--) if (FX_GONE_VALUE.test(r.style.getPropertyValue(r.style[i]))) { r.style.removeProperty(r.style[i]); changed = true; }
+        // (A rule for a pseudo-element (::before, ::marker, ::scroll-button() and the rest), whose effects the count can't
+        // see: its effects, shadows and animations removed: round 54 review, H-135.)
+        if (r.style && r.selectorText != null && FX_PSEUDO_SEL.test(r.selectorText.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""'))) for (let i = r.style.length - 1; i >= 0; i--) {
+          const p = r.style[i];
+          if (FX_PROP_RE.test(p) || /^(box-shadow|text-shadow|-webkit-box-reflect|animation.*|transition.*)$/i.test(p)) { r.style.removeProperty(p); changed = true; }
+        }
         const here = later || r instanceof CSSKeyframesRule || (r.selectorText != null && FX_LATER.test(r.selectorText));
         if (here && r.style) for (let i = r.style.length - 1; i >= 0; i--) {
           const p = r.style[i];
@@ -4390,10 +4397,10 @@ const PIN_LAYER = RID.override.replace(/^spine-override/, 'spine-pins'), PAGE_X 
 // (With every page, ahead of the book's own layers, so its !important rules don't outrank these: no animations or
 // transitions, which would change a page after its effects were counted, and no effects on ::before and ::after, which
 // aren't counted: round 49 review, H-102, H-103.)
-const FX_PSEUDO_OFF = '{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important;text-shadow:none!important}';
-// (Not ::first-line or ::first-letter: a rule for them makes the browser style every block's, which cost a long chapter
-// 400 ms.)
-const FX_BLANKET = ['::details-content', '::file-selector-button', '::placeholder', '::backdrop', '::scroll-marker', '::scroll-marker-group', '::scroll-button(*)', '::checkmark', '::picker-icon'].map(p => `*${p}${FX_PSEUDO_OFF}`).join('\n') + '\n' + '*,*::before,*::after,*::marker{animation:none!important;transition:none!important}\n::selection,::target-text,::spelling-error,::grammar-error{text-shadow:none!important}\n*::before,*::after{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;clip-path:none!important;-webkit-box-reflect:none!important;box-shadow:none!important}';
+// (Animations and transitions off for every element. Not a rule for every element's ::before, ::after or other
+// pseudo-elements: the browser then styles each element's, which cost a long chapter 400 ms; the effects of a book's own
+// pseudo-element rules are removed from its sheets instead (svgStillEffects): speed review.)
+const FX_BLANKET = '*{animation:none!important;transition:none!important}';
 const pinCss = css => `@layer ${PIN_LAYER}{\n${FX_BLANKET}\n${css}\n}`;
 // layoutOnly: the rules the pages depend on (geometry, writing mode, line height, pictures' and code's fit), for the
 // layered copy: a book's own important colours and the rest of its look stay its own (round 28 review, L-376).
