@@ -741,7 +741,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
   <form id="setForm" method="dialog">
     <h2 id="setTitle">Settings</h2>
     <!-- (Written by tools/stamp-version.py: the date and time it was stamped, in UTC.) -->
-    <p class="set-version">Version <span id="setVer">20261201.0512</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
+    <p class="set-version">Version <span id="setVer">20261201.1157</span> <a href="https://github.com/jskenney/epub-reader" target="_blank" rel="noopener noreferrer" title="epub-reader on GitHub" aria-label="epub-reader on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></p>
     <div class="set-body">
       <fieldset class="set-group"><legend>Theme</legend>
         <div class="set-themes">
@@ -1642,7 +1642,7 @@ const MARKED_URL = 'https://cdnjs.cloudflare.com/ajax/libs/marked/18.1.3/lib/mar
 const DOC_EXT = /\.(txt|text|md|markdown|mdown|mkd|html?|xhtml)$/i;
 function docKind(name, type = ''){
   const e = (name.match(/\.([a-z]+)$/i)?.[1] || '').toLowerCase();
-  if (['md', 'markdown', 'mdown', 'mkd'].includes(e) || /markdown/i.test(type)) return 'markdown';
+  if (['md', 'markdown', 'mdown', 'mkd'].includes(e) || /markdown/i.test(type)) { mdWarm(); return 'markdown'; }   // (its reader started meanwhile: speed review)
   if (['html', 'htm', 'xhtml'].includes(e) || /html/i.test(type)) return 'html';
   if (['txt', 'text'].includes(e) || /^text\/plain/i.test(type)) return 'text';
   return null;
@@ -1992,10 +1992,11 @@ function mdLex(md, forDrawing = false){
 // (Old entry points, as the editor knew them.)
 // (A document with a block shown as its text counts as one to edit in Raw only, as a slow one: round 46 review, M-240.)
 const mdProbe = md => mdLex(md).then(r => r.ok && !r.plainBlocks);
-async function mdLexRun(md){
-  const unchecked = { ok: md.length <= MD_NO_PROBE_MAX, tokens: null };
-  let w = null, ready = false;
-  try {
+// The worker that reads long Markdown, kept between documents and the editor's redraws, and started as soon as a
+// Markdown document is on its way (docKind): made afresh for each, its start and marked's compiling cost every document
+// 100 ms (speed review). One that ran out of time or failed is ended, and the next job starts another; a second job
+// while one runs gets a worker of its own, ended after.
+function mdCode(){
     mdLexCode ??= (async () => {
       const r = await fetch(libsFrom.marked || new URL(LIBS.marked.file, folderBase(LIB_FILES)).href, { integrity: LIBS.marked.integrity });
       if (!r.ok) throw new Error(String(r.status));
@@ -2166,33 +2167,64 @@ onmessage = e => {
     }); };
     fix(tokens);
     mathCap(tokens);
-    postMessage({ ok: true, tokens, plainBlocks });
+    // (As one string, and with each top-level block's line count: the page reads a string faster than a copied tree of
+    // objects, and counting lines there took it 40 ms on a large document: speed review.)
+    postMessage({ ok: true, json: JSON.stringify(tokens), plainBlocks, blocks: tokens.map(t => [t.type, (t.raw.match(/\\n/g) || []).length]) });
   } catch (err) { postMessage({ ok: false }); }
 };`], { type: 'text/javascript' }));
     })().catch(err => { mdLexCode = null; throw err; });
-    w = new Worker(await mdLexCode);
+  return mdLexCode;
+}
+var mdWorkerIdle = null;   // { w, ready: Promise<boolean> } (var: docKind may ask for it before this line has run)
+function mdWorkerStart(){
+  const job = { w: null, ready: null, dead: false };
+  job.ready = mdCode().then(url => new Promise(res => {
+    job.w = new Worker(url);
+    const t = setTimeout(() => res(false), 10000);
+    job.w.onmessage = ({ data }) => { if (data === 'ready') { clearTimeout(t); res(true); } };
+    job.w.onerror = () => { clearTimeout(t); res(false); };
+  })).catch(() => false);
+  return job;
+}
+function mdWarm(){ if (!mdWorkerIdle) mdWorkerIdle = mdWorkerStart(); }
+async function mdWorkerTake(){
+  const job = mdWorkerIdle || mdWorkerStart();
+  mdWorkerIdle = null;
+  if (!(await job.ready)) { job.w?.terminate(); return null; }
+  return job;
+}
+function mdWorkerGive(job){
+  if (!job) return;
+  if (job.dead || mdWorkerIdle) { job.w?.terminate(); return; }
+  job.w.onmessage = job.w.onerror = null;
+  mdWorkerIdle = job;
+}
+async function mdLexRun(md){
+  const unchecked = { ok: md.length <= MD_NO_PROBE_MAX, tokens: null };
+  let job = null;
+  try {
+    job = await mdWorkerTake();
+    if (!job) return unchecked;   // (a worker that never starts counts as none)
+    const { w } = job;
     return await new Promise(res => {
-      // (The clock starts once the worker is ready, not while it compiles marked; a worker that never starts counts as
-      // none.)
-      let timer = setTimeout(() => res(unchecked), 10000);
+      // (The clock starts once the worker is ready, not while it compiles marked.)
+      const timer = setTimeout(() => { job.dead = true; res({ ok: false }); }, MD_PROBE_MS);
       w.onmessage = ({ data }) => {
-        if (data === 'ready') {
-          ready = true; clearTimeout(timer); timer = setTimeout(() => res({ ok: false }), MD_PROBE_MS);
-          w.postMessage({ md, emoji: mdEmoji ? [...mdEmoji.keys()] : null });
-          return;
-        }
         clearTimeout(timer);
-        if (!data?.ok) return res({ ok: false });
+        if (!data?.ok) { job.dead = true; return res({ ok: false }); }
         // (The lines each top-level block takes, for the editor's line matching.)
         // (plainBlocks: a block shown as its text, which the editor mustn't write back from the page: round 46 review, M-240.)
-        res({ ok: true, tokens: data.tokens, plainBlocks: !!data.plainBlocks, blocks: data.tokens.map(t => [t.type, (t.raw.match(/\n/g) || []).length]) });
+        let tokens;
+        try { tokens = JSON.parse(data.json); } catch { job.dead = true; return res({ ok: false }); }
+        res({ ok: true, tokens, plainBlocks: !!data.plainBlocks, blocks: data.blocks });
       };
-      w.onerror = () => { clearTimeout(timer); res(ready ? { ok: false } : unchecked); };
+      w.onerror = () => { clearTimeout(timer); job.dead = true; res({ ok: false }); };
+      w.postMessage({ md, emoji: mdEmoji ? [...mdEmoji.keys()] : null });
     });
   } catch (err) {
     console.warn(`Markdown check: ${err.message}`);
     return unchecked;
-  } finally { w?.terminate(); }
+  } finally { mdWorkerGive(job); }
 }
 /* GitHub's additions to Markdown beyond GFM: math (E-31), footnotes (E-32) and alerts (E-33). */
 // Math: the TeX as MathML (Temml), which browsers draw, with the TeX kept in it (for the editor, search and reading
