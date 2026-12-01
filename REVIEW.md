@@ -1318,7 +1318,12 @@ Where the time went, and what changed:
   removed from a book's own pseudo-element rules instead (covering H-135 too).
 - What remains (about 170 ms on a heavy chapter, nothing on an ordinary one) is by design: a chapter is shown once it
   has loaded and been checked, where before its text showed as it was read, before it was laid out in pages.
-- Large Markdown opens in about 860 ms against 580 ms before the Markdown caps (2 MB document): not yet looked at.
+- Large Markdown: its worker was made afresh for each document (about 100 ms to start and compile marked) and its
+  tokens copied back as a tree of objects (about 100 ms on 2 MB). One worker is now kept between documents and the
+  editor's redraws, started as soon as a Markdown document is recognised, and the tokens come back as one string with
+  their line counts. The Markdown work itself now takes what it took before the caps (177 ms for 200 KB, before and
+  now); a 50 KB document opens in 490 ms (480 before the effect work, 585 at round 54), 2 MB in about 1,030 ms (about
+  860 before, 1,100 at round 54), the rest being the check every page is given before it is shown.
 
 ## Summary
 
