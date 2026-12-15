@@ -1422,7 +1422,8 @@ Edit menu, which reads the clipboard) opens what was pasted as a new document, t
 `<!doctype>`, or tags closed as blocks) is read as HTML; text with two or more Markdown marks, or a heading or fence, as
 Markdown; a web page's or word processor's rich copy, when it has structure (paragraphs, headings, lists, links,
 emphasis), as HTML; anything else as text; a pasted file as if dropped. Named by its title, first heading or line, with
-its kind's extension, so the same text pasted again opens at the same place. Tests: tests/paste.test.js.
+its kind's extension, so the same text pasted again opens at the same place. Over a book opened another way, a
+dialog asks first (your request); not over pasted text or the built-in sample. Tests: tests/paste.test.js.
 
 ### E-52. The site's own voices for the in-browser Pocket voice
 

@@ -55,10 +55,23 @@ test('pasting onto the reader opens Markdown, an HTML page\'s source, a web page
     assert.ok(await h.waitFor(async () => (await h.title(page)) === title, 10000), `title ${title}, got ${await h.title(page)}`);
     if (sel) assert.ok(await h.waitFor(() => frameHas(sel), 5000), `${title}: ${sel}`);
   };
-  await paste(page, '# Pasted notes\n\nSome *emphasis* and a [link](https://example.com).\n\n- one\n- two\n');
+  // Over a book opened another way: asked first, in a dialog; Cancel keeps the book.
+  const md = '# Pasted notes\n\nSome *emphasis* and a [link](https://example.com).\n\n- one\n- two\n';
+  await paste(page, md);
+  await page.waitForSelector('#pasteDialog[open]', { timeout: 5000 });
+  assert.match(await page.textContent('#pasteWhat'), /Stats|stats/);
+  await page.click('#pasteCancel');
+  await page.waitForTimeout(500);
+  assert.equal(await page.isVisible('#pasteDialog'), false);
+  assert.notEqual(await h.title(page), 'Pasted notes');
+  await paste(page, md);
+  await page.waitForSelector('#pasteDialog[open]', { timeout: 5000 });
+  await page.click('#pasteOpen');
   await opened('Pasted notes', 'h1 + p em');
+  // Over pasted text: not asked.
   await paste(page, '<!doctype html><html><head><title>Source page</title></head><body><h2>From source</h2><p>Body text.</p></body></html>');
   await opened('Source page', 'h2');
+  assert.equal(await page.isVisible('#pasteDialog'), false);
   await paste(page, 'A selection. With bold text.', '<html><body><!--StartFragment--><p>A selection. With <b>bold</b> text.</p><!--EndFragment--></body></html>');
   await opened('A selection. With bold text.', 'p b');
   await paste(page, 'Plain words only.\nA second line.');
@@ -68,5 +81,14 @@ test('pasting onto the reader opens Markdown, an HTML page\'s source, a web page
   await paste(page, '# Not opened\n\ntext', '', '#searchBox');
   await page.waitForTimeout(800);
   assert.equal(await h.title(page), 'Plain words only.');
+  await page.close();
+});
+
+test('pasting over the built-in sample book opens at once (E-53)', async () => {
+  const page = await h.newPage();
+  await h.openReader(page);   // (the reader's own folder has no default book: the built-in sample)
+  await paste(page, 'Plain words over the sample.');
+  assert.ok(await h.waitFor(async () => (await h.title(page)) === 'Plain words over the sample.', 10000));
+  assert.equal(await page.isVisible('#pasteDialog'), false);
   await page.close();
 });

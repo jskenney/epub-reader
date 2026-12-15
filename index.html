@@ -725,6 +725,16 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
     <div class="ab-actions"><button type="button" class="btn primary" id="txtDone">Done</button></div>
   </form>
 </dialog>
+<dialog id="pasteDialog" aria-labelledby="pasteTitle" aria-describedby="pasteText">
+  <form method="dialog">
+    <h2 id="pasteTitle">Open what you pasted?</h2>
+    <p class="ab-muted" id="pasteText">It will be read in place of <strong id="pasteWhat"></strong>, whose place is kept for when you open it again.</p>
+    <div class="ab-actions">
+      <button class="btn" value="cancel" id="pasteCancel">Cancel</button>
+      <button class="btn primary" value="open" id="pasteOpen">Open pasted text</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="cfgDialog" aria-labelledby="cfgTitle">
   <form id="cfgForm" method="dialog">
     <h2 id="cfgTitle">reader-config.json</h2>
@@ -5799,7 +5809,7 @@ function pagePrev(){
   else if (prevChapter() >= 0) renderChapter(prevChapter(), { fraction: 1 });
 }
 function onKey(e){
-  if ($('#abDialog').open || $('#setDialog').open || $('#cfgDialog').open || $('#txtDialog').open) return;   // (the dialogs are modal: the reader's keys wait)
+  if ($('#abDialog').open || $('#setDialog').open || $('#cfgDialog').open || $('#txtDialog').open || $('#pasteDialog').open) return;   // (the dialogs are modal: the reader's keys wait)
   // (Typing in the page being edited: only saving and leaving are the reader's: E-21.)
   if (e.target.isContentEditable && !((e.ctrlKey || e.metaKey) && /^[sfSF]$/.test(e.key)) && e.key !== 'Escape') return;
   if (e.key === 'Escape' && narrow.matches && tocIsOpen() && !isFs() && !e.defaultPrevented && e.target.id !== 'searchBox') { e.preventDefault(); setToc(false); focusContentsButton(); return; }
@@ -6085,7 +6095,26 @@ async function openPasted(plain, html){
   const [kind, text] = pastedKind(plain || '', html || '');
   if (text.length > PASTE_MAX) { showNotice('What was pasted is too long to read here (over 50 MB): save it as a file and open that.', 'error'); return; }
   const type = { html: 'text/html', markdown: 'text/markdown', text: 'text/plain' }[kind];
-  await openFile(new File([text], pastedName(kind, text), { type }));
+  await openPastedFile(new File([text], pastedName(kind, text), { type }));
+}
+// (Asked first, in a dialog, when it would take the place of a book; not when what is open was pasted in too, nor over
+// the built-in sample: your request.)
+function pasteAsk(){
+  return new Promise(res => {
+    const d = $('#pasteDialog'), from = document.activeElement;
+    $('#pasteWhat').textContent = book?.title || 'this book';
+    d.returnValue = '';
+    d.addEventListener('close', () => { res(d.returnValue === 'open'); if (from && from !== document.body && from.isConnected) from.focus?.(); }, { once: true });
+    d.showModal();
+    $('#pasteOpen').focus();
+  });
+}
+const pastedKeys = new Set();   // (the documents pasted in, by their position key, which an edit or a refresh keeps)
+async function openPastedFile(file){
+  if (book && !book.sample && !pastedKeys.has(book.key) && !(await pasteAsk())) return;
+  const before = book;
+  await openFile(file);
+  if (book && book !== before) pastedKeys.add(book.key);
 }
 function onPaste(e){
   if (e.defaultPrevented || ed.on) return;   // (the editor's own pastes are its)
@@ -6095,7 +6124,7 @@ function onPaste(e){
   const cd = e.clipboardData;
   if (!cd) return;
   const file = [...(cd.files || [])].find(f => docKind(f.name, f.type) || /\.(epub|cbz)$/i.test(f.name));
-  if (file) { e.preventDefault(); openFile(file); return; }
+  if (file) { e.preventDefault(); openPastedFile(file); return; }
   const plain = cd.getData('text/plain'), html = cd.getData('text/html');
   if (!plain.trim() && !html.trim()) return;
   e.preventDefault();

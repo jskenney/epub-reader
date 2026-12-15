@@ -40,8 +40,10 @@ the browser may ask first), and what you copied opens as a new document:
 
 A copied file pasted the same way opens as if dropped. A pasted document is
 named after its title, first heading or first line; pasting the same text again
-opens it where you left off. As with opening a file, unsaved edits are asked
-about first.
+opens it where you left off. When a book is open, a dialog asks first (your
+place in the book is kept); it doesn't when what is open was pasted in too, or
+over the built-in sample. As with opening a file, unsaved edits are asked about
+first.
 
 - **Plain text:** hard-wrapped lines are joined into paragraphs, while
   short-line passages such as verse keep their line breaks. Lines like
