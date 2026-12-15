@@ -19,13 +19,29 @@ can be linked into several folders, each with its own default book and
 
 Besides EPUB, the reader opens **plain text** (`.txt`), **Markdown** (`.md`,
 `.markdown`) and **HTML** (`.html`, `.htm`) files, by the folder button, drag and
-drop, or a `?book=` link. Each is converted to HTML and given a contents
+drop, a `?book=` link, or by pasting. Each is converted to HTML and given a contents
 list built from its headings. It reads as one continuous document (split
 only past about 200,000 characters; a text file's paragraph of over 20,000
 characters, or block of over 2,000 short lines, is taken in pieces so it can
 be, and a code block too long for one part is split by its lines), and the contents entries jump within
 it; everything else (pages, fonts, read-aloud,
 saved position) works as for EPUBs.
+
+**Pasting**: press Ctrl+V (⌘V on a Mac) on the reader, anywhere you aren't
+typing, or choose **Read pasted text** in the Edit menu (on a phone or tablet;
+the browser may ask first), and what you copied opens as a new document:
+- the source of an HTML page (text starting with `<html>`, `<!doctype>` or tags)
+  as HTML;
+- text with Markdown's marks (headings, lists, links, bold, code fences) as
+  Markdown;
+- a selection copied from a web page or a word processor, with its formatting,
+  as HTML (its scripts and styles cleaned as any HTML file's are);
+- anything else as plain text.
+
+A copied file pasted the same way opens as if dropped. A pasted document is
+named after its title, first heading or first line; pasting the same text again
+opens it where you left off. As with opening a file, unsaved edits are asked
+about first.
 
 - **Plain text:** hard-wrapped lines are joined into paragraphs, while
   short-line passages such as verse keep their line breaks. Lines like

@@ -503,6 +503,7 @@ kbd{font:500 11px/1 var(--font-mono);border:1px solid var(--rule);border-bottom-
           <button class="opt" role="menuitem" id="editThis">Edit this document</button>
           <button class="opt" role="menuitem" id="editNewMd">New Markdown document</button>
           <button class="opt" role="menuitem" id="editNewHtml">New HTML document</button>
+          <button class="opt" role="menuitem" id="pasteRead">Read pasted text</button>
         </div>
       </div>
       <button class="btn ghost" id="refreshBtn" title="Refresh: read this book again from the site, at the same place" aria-label="Refresh this book" hidden>
@@ -5618,6 +5619,7 @@ function wirePageInput(doc){
   // Middle-click opens links in a new tab without a click event: only web links meant to (target=_blank) may.
   doc.addEventListener('auxclick', e => { const l = e.target.closest?.('a, area'); if (l && l.getAttribute('target') !== '_blank') e.preventDefault(); });
   doc.addEventListener('keydown', onKey);
+  doc.addEventListener('paste', onPaste);   // (E-53)
   doc.addEventListener('wheel', onWheel, { passive: false });
   doc.addEventListener('dragenter', onDragEnter);
   doc.addEventListener('dragover', onDragOver);
@@ -6054,6 +6056,68 @@ function friendly(err, name){
   return `${name} couldn't be opened. ${m}`;
 }
 
+/* ---------- reading pasted text (E-53) ---------- */
+// Text pasted onto the reader (Ctrl+V or ⌘V where nothing takes typing, or "Read pasted text" in the Edit menu) is read
+// as a new document, opened as a dropped file is: the source of an HTML page as HTML; text with Markdown's marks
+// (headings, lists, links, fences) as Markdown; what a web page or word processor copies (its rich HTML) as HTML; anything
+// else as plain text. A pasted file opens as it would dropped. The same text pasted again opens at the same place.
+const PASTE_MAX = 50 << 20;
+function pastedKind(plain, html){
+  const t = plain.trim();
+  if (/^<(?:!doctype|html|head|body)\b/i.test(t) || (t.startsWith('<') && /<\/(?:p|div|h[1-6]|li|table|section|article|body)\s*>/i.test(t.slice(0, 20000)))) return ['html', t];
+  const marks = (t.slice(0, 200000).match(/^(?:#{1,6}\s|\s*[-*+]\s|\s*\d+[.)]\s|>\s?|```|~~~|\|.*\|\s*$)|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`/gm) || []).length;
+  if (t && (marks >= 2 || /^(?:#{1,6}\s|```)/m.test(t))) return ['markdown', plain];
+  // (Rich HTML only when it has structure: a code editor copies its colours as divs and spans around plain text.)
+  if (html && /<(?:p|h[1-6]|li|a\s|img|table|blockquote|em|strong|b|i|ul|ol|figure)\b/i.test(html)) return ['html', html];
+  return ['text', plain];
+}
+// Its name: its title or first heading, else its first line, short; the kind's extension, which says how it is read.
+function pastedName(kind, text){
+  let first = '';
+  if (kind === 'html') { const d = new DOMParser().parseFromString(text.slice(0, 200000), 'text/html'); first = d.title || d.querySelector('h1, h2, h3')?.textContent || d.body?.textContent || ''; }
+  else first = text.slice(0, 5000).split('\n').map(l => l.replace(/^[#>\s*+\-\d.)`~|]+/, '').replace(/[*_`[\]]/g, '').trim()).find(Boolean) || '';
+  first = first.replace(/\s+/g, ' ').replace(/[\/\\:*?"<>|]/g, ' ').trim();
+  if (first.length > 60) first = first.slice(0, 57).replace(/\s+\S*$/, '') + '…';
+  return `${first || 'Pasted text'}.${{ html: 'html', markdown: 'md', text: 'txt' }[kind]}`;
+}
+async function openPasted(plain, html){
+  if (!(plain || '').trim() && !(html || '').trim()) { showNotice('There was no text in what was pasted.', 'info'); return; }
+  const [kind, text] = pastedKind(plain || '', html || '');
+  if (text.length > PASTE_MAX) { showNotice('What was pasted is too long to read here (over 50 MB): save it as a file and open that.', 'error'); return; }
+  const type = { html: 'text/html', markdown: 'text/markdown', text: 'text/plain' }[kind];
+  await openFile(new File([text], pastedName(kind, text), { type }));
+}
+function onPaste(e){
+  if (e.defaultPrevented || ed.on) return;   // (the editor's own pastes are its)
+  const t = e.target?.nodeType === 1 ? e.target : e.target?.parentElement, tag = (t?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || t?.isContentEditable || t?.closest?.('dialog, .edit-src')) return;
+  if ([...document.querySelectorAll('dialog')].some(d => d.open)) return;
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const file = [...(cd.files || [])].find(f => docKind(f.name, f.type) || /\.(epub|cbz)$/i.test(f.name));
+  if (file) { e.preventDefault(); openFile(file); return; }
+  const plain = cd.getData('text/plain'), html = cd.getData('text/html');
+  if (!plain.trim() && !html.trim()) return;
+  e.preventDefault();
+  openPasted(plain, html);
+}
+document.addEventListener('paste', onPaste);
+// (From the Edit menu, for a device without a keyboard: the browser may ask first.)
+async function pasteFromClipboard(){
+  try {
+    if (navigator.clipboard?.read) {
+      let plain = '', html = '';
+      for (const item of await navigator.clipboard.read()) {
+        if (!html && item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+        if (!plain && item.types.includes('text/plain')) plain = await (await item.getType('text/plain')).text();
+      }
+      return await openPasted(plain, html);
+    }
+    return await openPasted(await navigator.clipboard.readText(), '');
+  } catch {
+    showNotice(`The browser didn't let the reader read what was copied. Press ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'} on the page instead.`, 'info');
+  }
+}
 async function openFile(file, { handle = null } = {}){
   if (!file) return;
   // (Another book ends an export of this one: asked first, as Cancel and closing the tab do: round 13 review.)
@@ -11630,6 +11694,7 @@ document.addEventListener('click', e => { if (editMenuOpen() && !e.target.closes
 $('#editThis').addEventListener('click', () => { editMenu(false); editStart(); });
 $('#editNewMd').addEventListener('click', () => { editMenu(false); editNew('markdown'); });
 $('#editNewHtml').addEventListener('click', () => { editMenu(false); editNew('html'); });
+$('#pasteRead').addEventListener('click', () => { editMenu(false); pasteFromClipboard(); });
 $('#editBar').addEventListener('click', e => {
   const v = e.target.closest('[data-mode]')?.dataset.mode, t = e.target.closest('[data-tab]')?.dataset.tab, c = e.target.closest('[data-cmd]')?.dataset.cmd;
   if (v && v !== ed.mode) editSetMode(v);

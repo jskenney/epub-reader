@@ -1414,6 +1414,16 @@ audio-only clips (no text) shown as such in the read-aloud bar, rather than igno
 On a two-page fixed-layout spread, the passage being narrated highlighted (and given the book's active class) on
 whichever page holds it, the facing page too, and the spread turned when the narration moves past it.
 
+### E-53. Reading pasted text
+
+**Built** (your request). Pasting onto the reader (Ctrl+V or ⌘V where nothing takes typing, or Read pasted text in the
+Edit menu, which reads the clipboard) opens what was pasted as a new document, through the same path as a dropped file
+(unsaved edits and a running audiobook export are asked about first). HTML source (text starting with `<html>`,
+`<!doctype>`, or tags closed as blocks) is read as HTML; text with two or more Markdown marks, or a heading or fence, as
+Markdown; a web page's or word processor's rich copy, when it has structure (paragraphs, headings, lists, links,
+emphasis), as HTML; anything else as text; a pasted file as if dropped. Named by its title, first heading or line, with
+its kind's extension, so the same text pasted again opens at the same place. Tests: tests/paste.test.js.
+
 ### E-52. The site's own voices for the in-browser Pocket voice
 
 **Built** (your request), with [epub-reader-tts-server-pocket](https://github.com/jskenney/epub-reader-tts-server-pocket),
