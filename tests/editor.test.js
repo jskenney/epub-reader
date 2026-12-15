@@ -45,7 +45,7 @@ test('the Edit button sits between Settings and Open; its menu edits a document 
   assert.deepEqual(order.slice(order.indexOf('editPick') + 1, order.indexOf('editPick') + 3), ['refreshBtn', 'openBtn'], 'then Refresh (E-49), then Open');
   await page.click('#editBtn');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#editMenu .opt')].map(o => [o.textContent, o.disabled])),
-    [['Edit this document', false], ['New Markdown document', false], ['New HTML document', false]]);
+    [['Edit this document', false], ['New Markdown document', false], ['New HTML document', false], ['Read pasted text', false]]);
   await page.keyboard.press('Escape');
   assert.equal(await page.isHidden('#editMenu'), true);
   // An EPUB: its chapter (E-23); a comic: only new documents.

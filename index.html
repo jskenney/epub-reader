@@ -6112,9 +6112,10 @@ function pasteAsk(){
 const pastedKeys = new Set();   // (the documents pasted in, by their position key, which an edit or a refresh keeps)
 async function openPastedFile(file){
   if (book && !book.sample && !pastedKeys.has(book.key) && !(await pasteAsk())) return;
-  const before = book;
+  const before = book, kind = docKind(file.name, file.type);
+  if (kind) pastedKeys.add(`spine:pos:${kind}:${file.name}:${file.size}`);   // (the key openFile gives it: known before it has opened)
   await openFile(file);
-  if (book && book !== before) pastedKeys.add(book.key);
+  if (book && book !== before) pastedKeys.add(book.key);   // (an EPUB or comic: its own key)
 }
 function onPaste(e){
   if (e.defaultPrevented || ed.on) return;   // (the editor's own pastes are its)
